@@ -72,21 +72,28 @@ python -m src.db.migrate
 
 ## 4. Google Colab T4 GPU Workflow (SBERT & KeyBERT)
 
-Heavy transformer inference is offloaded to Google Colab T4 GPU via ASCII-only scripts in `scripts/`:
+Heavy transformer inference is offloaded to Google Colab T4 GPU via ASCII-only scripts in `scripts/` (also automated by `src/embeddings/colab_runner.py`):
 
 1. **Generate 384-dim SBERT embeddings** (`artifacts/posts_embeddings.npz` + `artifacts/embed_summary.json`):
    ```powershell
-   colab start --name cse445-ml --gpu T4
-   colab exec --name cse445-ml --file scripts/colab_embed_posts.py
-   # Download artifacts/posts_embeddings.npz and artifacts/embed_summary.json, then stop session:
-   colab stop --name cse445-ml
+   colab new -s cse445-ml --gpu T4
+   colab install -s cse445-ml sentence-transformers
+   colab upload -s cse445-ml data/posts.csv /content/posts.csv
+   colab exec -s cse445-ml -f scripts/colab_embed_posts.py --timeout 300
+   colab download -s cse445-ml /content/posts_embeddings.npz artifacts/posts_embeddings.npz
+   colab download -s cse445-ml /content/embed_summary.json artifacts/embed_summary.json
+   colab stop -s cse445-ml
    ```
 2. **Generate per-topic KeyBERT keywords & representative posts** (`artifacts/topic_keywords.json`):
    ```powershell
-   colab start --name cse445-kb --gpu T4
-   colab exec --name cse445-kb --file scripts/colab_keybert.py
-   # Download artifacts/topic_keywords.json, then stop session:
-   colab stop --name cse445-kb
+   colab new -s cse445-ml --gpu T4
+   colab install -s cse445-ml sentence-transformers keybert
+   colab upload -s cse445-ml data/posts.csv /content/posts.csv
+   colab upload -s cse445-ml artifacts/topic_assignments.json /content/topic_assignments.json
+   colab upload -s cse445-ml artifacts/posts_embeddings.npz /content/posts_embeddings.npz
+   colab exec -s cse445-ml -f scripts/colab_keybert.py --timeout 300
+   colab download -s cse445-ml /content/topic_keywords.json artifacts/topic_keywords.json
+   colab stop -s cse445-ml
    ```
 
 ---
