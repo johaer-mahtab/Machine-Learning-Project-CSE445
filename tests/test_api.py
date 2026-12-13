@@ -592,23 +592,28 @@ def test_dashboard_html_and_static_serving(client: TestClient) -> None:
     assert html_resp.status_code == 200
     assert "text/html" in html_resp.headers["content-type"]
     html = html_resp.text
-    assert "Topic Discovery Dashboard" in html
-    assert "Emerging Trend Dashboard" in html
-    assert "NEW &middot; Emerging" in html
-    assert "REACTIVATED &middot; Trending" in html
-    assert "Topic Evolution &amp; Lineage Graph" in html
+    assert "Topic &amp; Trend Explorer" in html
+    assert "Explore Topics" in html
+    assert "Trend Pulse" in html
+    assert "Topic Journey" in html
+    assert "Research &amp; Model Insights" in html
+    assert "Technical Details" in html
+    assert "New &amp; Rising" in html
+    assert "Back Again" in html
     assert "/static/app.js" in html
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
     assert "badge-newly_discovered_emerging" in css_resp.text
     assert "badge-reactivated_trending" in css_resp.text
+    assert '[data-theme="dark"]' in css_resp.text
 
     js_resp = client.get("/static/app.js")
     assert js_resp.status_code == 200
     assert "/api/topics" in js_resp.text
     assert "/api/trends" in js_resp.text
     assert "/api/evolution" in js_resp.text
+    assert "renderMiniSparkline" in js_resp.text
 
 
 def test_json_snapshot_provider_loading(tmp_path: Path) -> None:

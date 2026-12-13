@@ -1,166 +1,218 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dynamic Topic Clustering & Emerging Trend Detection</title>
+  <title>Topic &amp; Trend Explorer — Social Media Analytics</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Clean, Airy Top Header -->
     <header class="topbar">
       <div class="topbar-brand">
-        <div class="brand-mark" aria-hidden="true">DT</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l6-6 4 4 8-8" />
+            <path d="M17 7h4v4" />
+          </svg>
+        </div>
         <div>
-          <h1 class="brand-title">Dynamic Topic Clustering &amp; Emerging Trend Detection</h1>
+          <h1 class="brand-title">Topic &amp; Trend Explorer</h1>
           <p class="brand-subtitle">
-            SBERT (all-MiniLM-L6-v2) &middot; DenStream &middot; Persistent Identity &middot; KeyBERT + LLM &middot; Independent Temporal Trend Detection
+            See what people are talking about and how conversations rise, peak, and fade.
           </p>
         </div>
       </div>
-      <div class="topbar-meta">
-        <span id="health-pill" class="health-pill health-loading">Connecting...</span>
-        <button id="refresh-btn" class="btn btn-secondary" type="button" title="Refresh data from API">
-          Refresh
+
+      <div class="topbar-controls">
+        <span id="health-pill" class="status-dot-pill status-loading" title="Backend connection status">
+          <span class="status-dot"></span>
+          <span id="health-text">Connecting...</span>
+        </span>
+
+        <label class="tech-toggle" title="Show underlying ML metrics (Z-scores, CUSUM change-points, similarity scores, topic IDs)">
+          <input id="tech-mode-toggle" type="checkbox" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-label">Technical Details</span>
+        </label>
+
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="Switch light / dark theme" aria-label="Toggle color theme">
+          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+        </button>
+
+        <button id="refresh-btn" class="icon-btn" type="button" title="Refresh latest data" aria-label="Refresh data">
+          &#8635;
         </button>
       </div>
     </header>
 
-    <!-- KPI Overview Strip -->
-    <section class="kpi-strip" aria-label="Overview Metrics">
-      <div class="kpi-card">
-        <span class="kpi-label">Discovered Topics</span>
-        <span id="kpi-topics" class="kpi-value">--</span>
-        <span id="kpi-date-range" class="kpi-sub">Loading window...</span>
+    <!-- Concise, Dataset-Aware Summary Strip -->
+    <section class="summary-strip" aria-label="Dataset Overview">
+      <div class="summary-card">
+        <span class="summary-label">Discovered Topics</span>
+        <div class="summary-value-row">
+          <span id="kpi-topics" class="summary-value">--</span>
+          <span id="kpi-topics-note" class="summary-tag">Loading...</span>
+        </div>
+        <span id="kpi-date-range" class="summary-sub">Checking timeframe...</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Analyzed Posts</span>
-        <span id="kpi-posts" class="kpi-value">--</span>
-        <span id="kpi-platforms" class="kpi-sub">Platforms: --</span>
+
+      <div class="summary-card">
+        <span class="summary-label">Posts Analyzed</span>
+        <div class="summary-value-row">
+          <span id="kpi-posts" class="summary-value">--</span>
+          <span id="kpi-platforms-tag" class="summary-tag">Social stream</span>
+        </div>
+        <span id="kpi-platforms" class="summary-sub">Platforms: --</span>
       </div>
-      <div class="kpi-card kpi-emerging">
-        <span class="kpi-label">New &middot; Emerging</span>
-        <span id="kpi-newly-discovered" class="kpi-value">--</span>
-        <span class="kpi-sub">Newly discovered topics with early growth</span>
+
+      <div class="summary-card summary-spotlight" id="kpi-spotlight-card">
+        <span id="kpi-spotlight-label" class="summary-label">Most Active Topic</span>
+        <div class="summary-spotlight-title" id="kpi-spotlight-title">--</div>
+        <span id="kpi-spotlight-sub" class="summary-sub">Click to inspect conversation</span>
       </div>
-      <div class="kpi-card kpi-reactivated">
-        <span class="kpi-label">Reactivated &middot; Trending</span>
-        <span id="kpi-reactivated" class="kpi-value">--</span>
-        <span class="kpi-sub">Established / dormant topics with renewed surge</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Evolution Events</span>
-        <span id="kpi-evolution" class="kpi-value">--</span>
-        <span id="kpi-changepoints" class="kpi-sub">Change-points: --</span>
+
+      <div class="summary-card">
+        <span class="summary-label">Conversation Shifts</span>
+        <div class="summary-value-row">
+          <span id="kpi-evolution" class="summary-value">--</span>
+          <span id="kpi-evolution-tag" class="summary-tag">Lineage</span>
+        </div>
+        <span id="kpi-evolution-sub" class="summary-sub">Continuations, splits &amp; merges</span>
       </div>
     </section>
 
-    <!-- Shared Interactive Filter Bar -->
-    <section class="filter-bar" aria-label="Interactive Filters">
-      <div class="filter-group filter-search">
-        <label for="filter-q">Search Topics &amp; Keywords</label>
-        <input
-          id="filter-q"
-          type="search"
-          placeholder="Search topic names, KeyBERT keywords, subjects, or posts..."
-          autocomplete="off"
-        />
-      </div>
-      <div class="filter-group">
-        <label for="filter-status">Status / Lifecycle</label>
-        <select id="filter-status">
-          <option value="">All Statuses</option>
-          <option value="newly_discovered">New &middot; Emerging Only</option>
-          <option value="reactivated">Reactivated &middot; Trending Only</option>
-          <option value="emerging">Emerging</option>
-          <option value="trending">Trending</option>
-          <option value="stable">Stable</option>
-          <option value="declining">Declining</option>
-          <option value="dormant">Dormant</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="filter-platform">Platform</label>
-        <select id="filter-platform">
-          <option value="">All Platforms</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="filter-start-date">Start Date</label>
-        <input id="filter-start-date" type="date" />
-      </div>
-      <div class="filter-group">
-        <label for="filter-end-date">End Date</label>
-        <input id="filter-end-date" type="date" />
-      </div>
-      <div class="filter-group">
-        <label for="filter-sort">Sort By</label>
-        <select id="filter-sort">
-          <option value="post_count">Post Volume</option>
-          <option value="growth_rate">Growth Rate</option>
-          <option value="z_score">Z-Score</option>
-          <option value="last_seen">Most Recent Activity</option>
-          <option value="first_seen">First Discovered</option>
-          <option value="topic_name">Topic Name</option>
-        </select>
-      </div>
-      <div class="filter-actions">
-        <button id="reset-filters-btn" class="btn btn-ghost" type="button">Reset</button>
-      </div>
-    </section>
-
-    <!-- Primary View Navigation Tabs -->
-    <nav class="tab-nav" role="tablist" aria-label="Dashboard Sections">
+    <!-- Primary View Navigation -->
+    <nav class="tab-nav" role="tablist" aria-label="Dashboard Views">
       <button class="tab-btn active" data-tab="discovery" role="tab" aria-selected="true" type="button">
-        Topic Discovery
+        Explore Topics
       </button>
       <button class="tab-btn" data-tab="trends" role="tab" aria-selected="false" type="button">
-        Emerging Trend Detection
+        Trend Pulse
       </button>
       <button class="tab-btn" data-tab="evolution" role="tab" aria-selected="false" type="button">
-        Topic Evolution Lineage
+        Topic Journey
       </button>
       <button class="tab-btn" data-tab="metrics" role="tab" aria-selected="false" type="button">
-        Metrics &amp; Evaluation
+        Research &amp; Model Insights
       </button>
     </nav>
 
+    <!-- Streamlined Search + One-Click Status Pills + Collapsible Filters -->
+    <section id="shared-controls" class="controls-card" aria-label="Search and Filters">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="filter-q"
+            type="search"
+            placeholder="Search topics, keywords, or sample posts..."
+            autocomplete="off"
+          />
+          <button id="clear-search-btn" class="clear-search-btn hidden" type="button" aria-label="Clear search">&times;</button>
+        </div>
+
+        <button id="toggle-filters-btn" class="btn btn-outline" type="button" aria-expanded="false" aria-controls="advanced-filters-row">
+          Filters &amp; Sort <span id="active-filter-count" class="filter-count-badge hidden">0</span>
+        </button>
+
+        <button id="reset-filters-btn" class="btn btn-ghost hidden" type="button">Reset all</button>
+      </div>
+
+      <!-- One-click Lifecycle Status Pills -->
+      <div class="status-pills-row" id="status-pills-row" role="group" aria-label="Filter by topic momentum">
+        <button class="status-pill active" data-status="" type="button">
+          All <span class="pill-count" id="pill-count-all">0</span>
+        </button>
+        <button class="status-pill pill-emerging" data-status="newly_discovered" type="button" title="Newly discovered Emerging topics with early momentum">
+          &#9733; New &amp; Rising <span class="pill-count" id="pill-count-newly">0</span>
+        </button>
+        <button class="status-pill pill-reactivated" data-status="reactivated" type="button" title="Established or previously quiet topics surging again (Reactivated Trending)">
+          &#8635; Back Again <span class="pill-count" id="pill-count-reactivated">0</span>
+        </button>
+        <button class="status-pill pill-trending" data-status="trending" type="button" title="Established topics accelerating above their normal baseline (Trending)">
+          &#9650; Heating Up <span class="pill-count" id="pill-count-trending">0</span>
+        </button>
+        <button class="status-pill pill-stable" data-status="stable" type="button" title="Consistent ongoing discussion (Stable)">
+          &#9679; Steady <span class="pill-count" id="pill-count-stable">0</span>
+        </button>
+        <button class="status-pill pill-declining" data-status="declining" type="button" title="Conversation slowing down below prior pace (Declining)">
+          &#9660; Cooling Down <span class="pill-count" id="pill-count-declining">0</span>
+        </button>
+        <button class="status-pill pill-dormant" data-status="dormant" type="button" title="Inactive recently — still monitored for resurgence (Dormant)">
+          &#9676; Quiet <span class="pill-count" id="pill-count-dormant">0</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Advanced Filters & Sort -->
+      <div id="advanced-filters-row" class="advanced-filters hidden">
+        <div class="filter-field">
+          <label for="filter-platform">Platform</label>
+          <select id="filter-platform">
+            <option value="">All Platforms</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="filter-start-date">From Date</label>
+          <input id="filter-start-date" type="date" />
+        </div>
+        <div class="filter-field">
+          <label for="filter-end-date">To Date</label>
+          <input id="filter-end-date" type="date" />
+        </div>
+        <div class="filter-field">
+          <label for="filter-sort">Sort By</label>
+          <select id="filter-sort">
+            <option value="post_count">Most Discussed</option>
+            <option value="growth_rate">Fastest Rising</option>
+            <option value="last_seen">Most Recent Activity</option>
+            <option value="first_seen">Newest Topics First</option>
+            <option value="z_score">Strongest Spike (Z-Score)</option>
+            <option value="topic_name">Alphabetical (A–Z)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
     <!-- Main Content Container -->
     <main class="main-content">
-      <!-- TAB 1: TOPIC DISCOVERY DASHBOARD -->
+      <!-- TAB 1: EXPLORE TOPICS (Topic Discovery Dashboard) -->
       <section id="tab-discovery" class="tab-panel active" role="tabpanel">
-        <div class="panel-header">
+        <div class="section-header">
           <div>
-            <h2>Topic Discovery Dashboard</h2>
-            <p class="panel-subtitle">
-              Semantic topic clusters discovered via incremental DenStream macro-clustering, KeyBERT keyword extraction, and LLM labeling.
+            <h2>Explore Conversations</h2>
+            <p id="discovery-subtitle" class="section-subtitle">
+              Click any topic to view its full timeline, sample posts, and how it evolved. Click a keyword tag to filter.
             </p>
           </div>
-          <div class="view-toggle" role="group" aria-label="Display mode">
-            <button id="view-cards-btn" class="btn btn-sm active" type="button">Cards</button>
-            <button id="view-table-btn" class="btn btn-sm" type="button">Table</button>
+          <div class="segmented-control" role="group" aria-label="Display layout">
+            <button id="view-cards-btn" class="seg-btn active" type="button">Cards</button>
+            <button id="view-table-btn" class="seg-btn" type="button">Table</button>
           </div>
         </div>
 
         <div id="discovery-empty" class="empty-state hidden">
-          <h3>No matching topics found</h3>
-          <p>Adjust your search, status, platform, or date-range filters, or run the pipeline to populate topics.</p>
+          <h3>No conversations match your filters</h3>
+          <p>Try clearing your search term or switching back to all topic statuses.</p>
+          <button id="empty-reset-btn" class="btn btn-primary" type="button">Show all topics</button>
         </div>
 
         <div id="topics-card-grid" class="topics-grid"></div>
 
-        <div id="topics-table-wrap" class="table-wrap hidden">
+        <div id="topics-table-wrap" class="table-card hidden">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Topic &amp; Subject</th>
-                <th>Lifecycle Status</th>
-                <th>KeyBERT Keywords</th>
+                <th>Topic</th>
+                <th>Momentum</th>
+                <th>Key Phrases</th>
                 <th>Posts</th>
-                <th>Growth / Z-Score</th>
-                <th>First Seen &rarr; Last Seen</th>
-                <th>Platforms</th>
+                <th>Active Window</th>
+                <th>Source</th>
                 <th></th>
               </tr>
             </thead>
@@ -169,204 +221,189 @@
         </div>
       </section>
 
-      <!-- TAB 2: EMERGING TREND DASHBOARD -->
+      <!-- TAB 2: TREND PULSE (Emerging Trend Dashboard) -->
       <section id="tab-trends" class="tab-panel" role="tabpanel">
-        <div class="panel-header">
+        <div class="section-header">
           <div>
-            <h2>Emerging Trend Dashboard</h2>
-            <p class="panel-subtitle">
-              Independent temporal monitoring using rolling averages, growth rates, z-score anomaly detection, and CUSUM change-point analysis.
+            <h2>Trend Pulse</h2>
+            <p class="section-subtitle">
+              Track how conversations accelerate, stabilize, cool off, or come back after going quiet.
             </p>
           </div>
         </div>
 
-        <!-- Mandatory Visual Distinction Legend Banner -->
-        <div class="distinction-banner" aria-label="Emerging vs Reactivated Distinction">
-          <div class="distinction-card distinction-new">
-            <div class="distinction-head">
-              <span class="badge badge-newly_discovered_emerging">&#9733; NEW &middot; Emerging</span>
-              <span id="distinction-new-count" class="distinction-count">0 topics</span>
+        <!-- Mandatory Visual Distinction: Newly Discovered (Emerging) vs. Returning (Reactivated Trending) -->
+        <div class="distinction-strip" aria-label="Distinction between Newly Discovered Emerging and Returning Reactivated topics">
+          <div class="distinction-pill-card distinction-new">
+            <div class="distinction-top">
+              <span class="badge badge-newly_discovered_emerging">&#9733; New &amp; Rising <span class="badge-sub">Emerging</span></span>
+              <span id="distinction-new-count" class="distinction-num">0</span>
             </div>
-            <p>
-              <strong>Newly Discovered Topic:</strong> Recently formed persistent topic with no prior established baseline, passing minimum volume and consecutive-window early growth thresholds.
+            <p class="distinction-desc">
+              <strong>Brand-new topic:</strong> First-time conversation showing sustained early growth with no prior history.
             </p>
-            <div id="distinction-new-chips" class="distinction-chips"></div>
+            <div id="distinction-new-chips" class="chip-row"></div>
           </div>
 
-          <div class="distinction-card distinction-reactivated">
-            <div class="distinction-head">
-              <span class="badge badge-reactivated_trending">&#8635; REACTIVATED &middot; Trending</span>
-              <span id="distinction-reactivated-count" class="distinction-count">0 topics</span>
+          <div class="distinction-pill-card distinction-reactivated">
+            <div class="distinction-top">
+              <span class="badge badge-reactivated_trending">&#8635; Back Again <span class="badge-sub">Reactivated · Trending</span></span>
+              <span id="distinction-reactivated-count" class="distinction-num">0</span>
             </div>
-            <p>
-              <strong>Established / Reactivated Topic:</strong> Previously established or dormant topic experiencing renewed discussion surge above its historical baseline.
+            <p class="distinction-desc">
+              <strong>Returning topic:</strong> Established or previously quiet topic surging again above its historical baseline.
             </p>
-            <div id="distinction-reactivated-chips" class="distinction-chips"></div>
+            <div id="distinction-reactivated-chips" class="chip-row"></div>
           </div>
         </div>
 
-        <!-- Interactive Time-Series Chart Card -->
-        <div class="chart-card">
-          <div class="chart-header">
+        <!-- Interactive Activity Spotlight Chart -->
+        <div class="surface-card chart-spotlight">
+          <div class="chart-spotlight-header">
             <div>
-              <h3>Topic Activity &amp; Temporal Indicators</h3>
-              <p id="trend-chart-subtitle" class="panel-subtitle">
-                Post volume, short rolling average, long baseline average, and CUSUM change-point markers.
+              <h3 id="trend-chart-title">Conversation Activity Over Time</h3>
+              <p id="trend-chart-subtitle" class="section-subtitle">
+                Select a topic below to inspect its posting volume, rolling trend line, and sudden spikes.
               </p>
             </div>
-            <div class="chart-controls">
-              <label for="trend-topic-select" class="sr-only">Select Topic</label>
-              <select id="trend-topic-select"></select>
-            </div>
+            <button id="trend-inspect-selected-btn" class="btn btn-outline btn-sm" type="button">
+              Open full details &rarr;
+            </button>
           </div>
-          <div id="trend-indicator-strip" class="indicator-strip"></div>
+
+          <!-- Clickable Topic Selector Pills -->
+          <div id="trend-topic-pills" class="topic-selector-pills" role="listbox" aria-label="Choose a topic to chart"></div>
+
+          <!-- Plain-English Takeaway + Optional Technical Metrics -->
+          <div id="trend-plain-summary" class="plain-callout"></div>
+          <div id="trend-indicator-strip" class="indicator-strip tech-only"></div>
+
           <div id="trend-chart-container" class="svg-chart-wrap"></div>
+
           <div class="chart-legend">
-            <span class="legend-item"><i class="swatch swatch-bar"></i>Post Volume</span>
-            <span class="legend-item"><i class="swatch swatch-short"></i>Rolling Average</span>
-            <span class="legend-item"><i class="swatch swatch-long"></i>Baseline Average</span>
-            <span class="legend-item"><i class="swatch swatch-cp"></i>Change-Point Detected</span>
+            <span class="legend-item"><i class="swatch swatch-bar"></i>Posts per window</span>
+            <span class="legend-item"><i class="swatch swatch-short"></i>Recent trend (rolling avg)</span>
+            <span class="legend-item"><i class="swatch swatch-long"></i>Normal baseline</span>
+            <span class="legend-item"><i class="swatch swatch-cp"></i>Sudden spike / shift detected</span>
           </div>
         </div>
 
-        <!-- 5 Dedicated Lifecycle Sections -->
-        <div class="trend-sections">
-          <div class="trend-group-card">
-            <div class="trend-group-header">
-              <h3><span class="dot dot-emerging"></span>Emerging Topics <small>(Newly Discovered Growth)</small></h3>
-              <span id="count-emerging" class="group-count">0</span>
-            </div>
-            <div id="group-emerging" class="trend-list"></div>
-          </div>
+        <!-- Compact Bar for Empty Lifecycle Buckets -->
+        <div id="empty-buckets-bar" class="empty-buckets-bar hidden"></div>
 
-          <div class="trend-group-card">
-            <div class="trend-group-header">
-              <h3><span class="dot dot-trending"></span>Trending Topics <small>(Accelerating &amp; Reactivated Resurgences)</small></h3>
-              <span id="count-trending" class="group-count">0</span>
-            </div>
-            <div id="group-trending" class="trend-list"></div>
-          </div>
-
-          <div class="trend-group-card">
-            <div class="trend-group-header">
-              <h3><span class="dot dot-declining"></span>Declining Topics <small>(Sustained Drop Below Baseline)</small></h3>
-              <span id="count-declining" class="group-count">0</span>
-            </div>
-            <div id="group-declining" class="trend-list"></div>
-          </div>
-
-          <div class="trend-group-card">
-            <div class="trend-group-header">
-              <h3><span class="dot dot-stable"></span>Stable Topics <small>(Consistent Discussion Volume)</small></h3>
-              <span id="count-stable" class="group-count">0</span>
-            </div>
-            <div id="group-stable" class="trend-list"></div>
-          </div>
-
-          <div class="trend-group-card">
-            <div class="trend-group-header">
-              <h3><span class="dot dot-dormant"></span>Dormant Topics <small>(Extended Inactivity — Tracked for Reactivation)</small></h3>
-              <span id="count-dormant" class="group-count">0</span>
-            </div>
-            <div id="group-dormant" class="trend-list"></div>
-          </div>
-        </div>
+        <!-- Active Populated Lifecycle Sections -->
+        <div id="active-trend-groups" class="trend-groups-grid"></div>
       </section>
 
-      <!-- TAB 3: TOPIC EVOLUTION LINEAGE -->
+      <!-- TAB 3: TOPIC JOURNEY (Topic Evolution Lineage) -->
       <section id="tab-evolution" class="tab-panel" role="tabpanel">
-        <div class="panel-header">
+        <div class="section-header">
           <div>
-            <h2>Topic Evolution &amp; Lineage Graph</h2>
-            <p class="panel-subtitle">
-              Multi-signal identity tracking across clustering passes: continuations, topic splits, and topic merges.
+            <h2>Topic Journey</h2>
+            <p class="section-subtitle">
+              See how conversations continue over time, split into sub-topics, or merge into broader discussions.
             </p>
           </div>
-          <div class="evolution-filters">
-            <label for="evo-rel-filter">Relationship:</label>
-            <select id="evo-rel-filter">
-              <option value="">All Relationships</option>
-              <option value="continuation">Continuation</option>
-              <option value="split">Split</option>
-              <option value="merge">Merge</option>
-            </select>
+          <div class="segmented-control" id="evo-filter-pills" role="group" aria-label="Filter evolution type">
+            <button class="seg-btn active" data-rel="" type="button">All</button>
+            <button class="seg-btn" data-rel="continuation" type="button">Continued</button>
+            <button class="seg-btn" data-rel="split" type="button">Split</button>
+            <button class="seg-btn" data-rel="merge" type="button">Merged</button>
           </div>
         </div>
 
-        <div class="evo-summary-strip" id="evo-summary-strip"></div>
+        <div id="evo-summary-strip" class="evo-mini-stats"></div>
 
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3>Interactive Lineage Graph</h3>
-            <div class="chart-legend">
-              <span class="legend-item"><i class="edge-sample edge-continuation"></i>Continuation</span>
+        <div class="surface-card">
+          <div class="chart-spotlight-header">
+            <div>
+              <h3>Interactive Evolution Map</h3>
+              <p class="section-subtitle">Hover over connections to inspect similarity. Click any topic circle to open its story.</p>
+            </div>
+            <div class="chart-legend" style="margin-top:0;">
+              <span class="legend-item"><i class="edge-sample edge-continuation"></i>Continued</span>
               <span class="legend-item"><i class="edge-sample edge-split"></i>Split</span>
-              <span class="legend-item"><i class="edge-sample edge-merge"></i>Merge</span>
+              <span class="legend-item"><i class="edge-sample edge-merge"></i>Merged</span>
             </div>
           </div>
           <div id="evolution-graph-container" class="svg-chart-wrap evolution-svg-wrap"></div>
         </div>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Previous Topic</th>
-                <th>Relationship</th>
-                <th>Current Topic</th>
-                <th>Combined Score</th>
-                <th>Cosine / Keyword / Composition</th>
-              </tr>
-            </thead>
-            <tbody id="evolution-table-body"></tbody>
-          </table>
+        <!-- Plain-English Evolution Stories -->
+        <div class="section-header" style="margin-top:20px;">
+          <div>
+            <h3>Key Evolution Stories</h3>
+            <p class="section-subtitle">Plain-English timeline of topic merges, splits, and ongoing continuations.</p>
+          </div>
         </div>
+        <div id="evolution-stories" class="stories-grid"></div>
+
+        <!-- Technical Events Table (shown in Technical Details mode or expandable) -->
+        <details id="evolution-raw-details" class="collapsible-panel" style="margin-top:16px;">
+          <summary>Under the Hood: Full Similarity &amp; Transition Log</summary>
+          <div class="table-card" style="margin-top:12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>From Topic</th>
+                  <th>Transition</th>
+                  <th>To Topic</th>
+                  <th>Match Score</th>
+                  <th>Signal Breakdown</th>
+                </tr>
+              </thead>
+              <tbody id="evolution-table-body"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
-      <!-- TAB 4: METRICS & EVALUATION -->
+      <!-- TAB 4: RESEARCH & MODEL INSIGHTS (Overview & Evaluation) -->
       <section id="tab-metrics" class="tab-panel" role="tabpanel">
-        <div class="panel-header">
+        <div class="section-header">
           <div>
-            <h2>System Overview &amp; Evaluation Report</h2>
-            <p class="panel-subtitle">
-              Platform breakdown, lifecycle distribution, and quantitative evaluation metrics from <code>artifacts/evaluation_report.json</code>.
+            <h2>Research &amp; Model Insights</h2>
+            <p class="section-subtitle">
+              How our streaming SBERT + DenStream model compares against batch clustering baselines and chronological trend benchmarks.
             </p>
           </div>
+          <span id="eval-status-badge" class="badge badge-stable">Checking...</span>
         </div>
 
-        <div class="metrics-grid">
-          <div class="metric-panel">
-            <h3>Lifecycle Status Distribution</h3>
+        <!-- Plain-English Research Takeaway -->
+        <div id="eval-takeaway-banner" class="takeaway-banner hidden"></div>
+
+        <!-- Breakdown Charts -->
+        <div class="two-col-grid">
+          <div class="surface-card">
+            <h3>Conversation Momentum Breakdown</h3>
+            <p class="section-subtitle" style="margin-bottom:14px;">Distribution of discovered topics across the five lifecycle stages.</p>
             <div id="status-breakdown-bars" class="bar-breakdown"></div>
           </div>
-          <div class="metric-panel">
-            <h3>Platform Distribution</h3>
+          <div class="surface-card">
+            <h3>Source Platforms</h3>
+            <p class="section-subtitle" style="margin-bottom:14px;">Share of analyzed posts across ingested social communities.</p>
             <div id="platform-breakdown-bars" class="bar-breakdown"></div>
           </div>
         </div>
 
-        <div class="metric-panel eval-panel">
-          <div class="eval-panel-header">
-            <h3>Quantitative Evaluation Metrics</h3>
-            <span id="eval-status-badge" class="badge badge-stable">Checking...</span>
-          </div>
-          <div id="evaluation-content"></div>
-        </div>
+        <!-- Visual Evaluation Results -->
+        <div id="evaluation-visual-root"></div>
       </section>
     </main>
   </div>
 
-  <!-- Topic Detail Drill-Down Slide-over Drawer -->
+  <!-- Slide-over Topic Detail Drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
   <aside id="topic-drawer" class="topic-drawer hidden" aria-label="Topic Details" role="dialog" aria-modal="true">
     <div class="drawer-header">
-      <div>
+      <div style="min-width:0;">
         <div id="drawer-badges" class="drawer-badges"></div>
-        <h2 id="drawer-title">Topic Detail</h2>
+        <h2 id="drawer-title">Topic Details</h2>
         <p id="drawer-meta" class="drawer-meta"></p>
       </div>
-      <button id="drawer-close-btn" class="btn btn-ghost" type="button" aria-label="Close topic detail">&times; Close</button>
+      <button id="drawer-close-btn" class="icon-btn" type="button" aria-label="Close topic details">&times;</button>
     </div>
     <div id="drawer-body" class="drawer-body"></div>
   </aside>
