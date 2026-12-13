@@ -382,3 +382,42 @@ def test_llm_labeler_rejects_vague_name_and_supports_gemini_and_ollama() -> None
     )
     assert fallback_res.provider == "fallback"
     assert "Champions League" in fallback_res.topic_name
+
+
+def test_colab_generated_topic_keywords_artifact() -> None:
+    kw_path = Path("artifacts/topic_keywords.json")
+    assign_path = Path("artifacts/topic_assignments.json")
+    if not kw_path.exists():
+        pytest.skip("Colab topic_keywords.json artifact not yet downloaded")
+
+    raw = json.loads(kw_path.read_text(encoding="utf-8"))
+    assert raw["model_name"] == "sentence-transformers/all-MiniLM-L6-v2"
+    assert raw["cuda_available"] is True
+    assert "T4" in raw["gpu_name"]
+    assert raw["use_mmr"] is True
+    assert raw["num_topics"] == 12
+
+    loaded = load_topic_keywords_artifact(kw_path)
+    assert len(loaded) == 12
+
+    if assign_path.exists():
+        assign = json.loads(assign_path.read_text(encoding="utf-8"))
+        assign_map = {t["topic_id"]: set(t["post_ids"]) for t in assign["topics"]}
+        assert set(loaded.keys()) == set(assign_map.keys())
+        for tid, kb_res in loaded.items():
+            assert kb_res.post_count == len(assign_map[tid])
+            assert len(kb_res.keywords) > 0
+            assert len(kb_res.representative_post_ids) > 0
+            # Strict scoping: every representative post belongs strictly to that topic
+            assert set(kb_res.representative_post_ids).issubset(assign_map[tid])
+
+    # Grounded labeler generates valid non-vague structured labels for all 12 real topics
+    labeler = LLMTopicLabeler(config=LLMConfig(provider="fallback"))
+    for tid, kb_res in loaded.items():
+        lbl = labeler.label_from_keybert_result(kb_res)
+        assert isinstance(lbl, TopicLabelResult)
+        assert lbl.topic_id == tid
+        assert lbl.topic_name
+        assert lbl.description
+        assert lbl.main_subject
+

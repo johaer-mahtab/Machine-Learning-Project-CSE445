@@ -1,0 +1,1511 @@
+{
+  "model_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "cuda_available": true,
+  "ngram_range": [
+    1,
+    3
+  ],
+  "use_mmr": true,
+  "mmr_diversity": 0.5,
+  "num_topics": 12,
+  "elapsed_seconds": 16.982,
+  "topics": [
+    {
+      "topic_id": "topic_0004",
+      "post_count": 60,
+      "keywords": [
+        "abyss gameplay trailer",
+        "zelda ocarina",
+        "dystopian film watched",
+        "action thriller upgrade",
+        "wicker final trailer",
+        "films series brazilian",
+        "wicked launch early",
+        "comparison fury road"
+      ],
+      "keyword_scores": [
+        [
+          "abyss gameplay trailer",
+          0.4647
+        ],
+        [
+          "zelda ocarina",
+          0.4419
+        ],
+        [
+          "dystopian film watched",
+          0.4169
+        ],
+        [
+          "action thriller upgrade",
+          0.3851
+        ],
+        [
+          "wicker final trailer",
+          0.3716
+        ],
+        [
+          "films series brazilian",
+          0.3307
+        ],
+        [
+          "wicked launch early",
+          0.289
+        ],
+        [
+          "comparison fury road",
+          0.2802
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:67",
+        "reddit:49",
+        "reddit:70",
+        "reddit:176",
+        "reddit:47"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:67",
+          "text": "The Legend of Zelda: Ocarina of Time - Overview Trailer",
+          "similarity": 0.736027,
+          "timestamp": "2026-10-14T13:02:55.448Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:49",
+          "text": "Gameplay Trailer | THE FINALS Prime Time",
+          "similarity": 0.713125,
+          "timestamp": "2026-10-15T21:56:16.801Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:70",
+          "text": "Enshrouded 1.0 - Launch Trailer",
+          "similarity": 0.671721,
+          "timestamp": "2026-10-14T14:18:27.601Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:176",
+          "text": "Zat\u014dichi (2003) Original Trailer [FHD]",
+          "similarity": 0.647297,
+          "timestamp": "2026-10-20T01:52:57.927Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        },
+        {
+          "post_id": "reddit:47",
+          "text": "Grand Theft Auto 6 Launch Trailer",
+          "similarity": 0.634573,
+          "timestamp": "2026-10-15T13:01:34.232Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:67",
+        "reddit:69",
+        "reddit:90",
+        "reddit:70",
+        "reddit:79",
+        "reddit:47",
+        "reddit:49",
+        "reddit:38",
+        "reddit:176",
+        "reddit:101",
+        "reddit:184",
+        "reddit:190",
+        "reddit:193",
+        "reddit:172",
+        "reddit:168",
+        "reddit:200",
+        "reddit:177",
+        "reddit:115",
+        "reddit:171",
+        "reddit:188",
+        "reddit:148",
+        "reddit:4",
+        "reddit:189",
+        "reddit:131",
+        "reddit:173",
+        "reddit:163",
+        "reddit:484",
+        "reddit:185",
+        "reddit:135",
+        "reddit:105",
+        "reddit:126",
+        "reddit:183",
+        "reddit:197",
+        "reddit:192",
+        "reddit:111",
+        "reddit:170",
+        "reddit:130",
+        "reddit:5",
+        "reddit:191",
+        "reddit:165",
+        "reddit:215",
+        "reddit:150",
+        "reddit:155",
+        "reddit:156",
+        "reddit:134",
+        "reddit:124",
+        "reddit:118",
+        "reddit:143",
+        "reddit:26",
+        "reddit:1",
+        "reddit:121",
+        "reddit:125",
+        "reddit:147",
+        "reddit:199",
+        "reddit:137",
+        "reddit:146",
+        "reddit:108",
+        "reddit:109",
+        "reddit:144",
+        "reddit:157"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "gaming": 12,
+          "movies": 46,
+          "sports": 1,
+          "science": 1
+        },
+        "platform_distribution": {
+          "reddit": 60
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0003",
+      "post_count": 31,
+      "keywords": [
+        "current video game",
+        "favorite gaming memory",
+        "decompiling recompiling games",
+        "mediocre games amazing",
+        "total war remaster",
+        "microsoft created xbox",
+        "instead studios bottlenecking",
+        "unity"
+      ],
+      "keyword_scores": [
+        [
+          "current video game",
+          0.5886
+        ],
+        [
+          "favorite gaming memory",
+          0.5731
+        ],
+        [
+          "decompiling recompiling games",
+          0.4334
+        ],
+        [
+          "mediocre games amazing",
+          0.4234
+        ],
+        [
+          "total war remaster",
+          0.4149
+        ],
+        [
+          "microsoft created xbox",
+          0.3835
+        ],
+        [
+          "instead studios bottlenecking",
+          0.3595
+        ],
+        [
+          "unity",
+          0.3568
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:23",
+        "reddit:54",
+        "reddit:25",
+        "reddit:73",
+        "reddit:59"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:23",
+          "text": "Looking for games with exploration and competitive online aspects.",
+          "similarity": 0.654415,
+          "timestamp": "2026-10-18T17:31:39.988Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:54",
+          "text": "Competitive gaming has, in a way, taught me to get the most enjoyment out of single player games, and that drives me crazy!",
+          "similarity": 0.637736,
+          "timestamp": "2026-10-15T09:23:34.551Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:25",
+          "text": "What are some bad or mediocre games that become amazing with a mod or mods?",
+          "similarity": 0.624611,
+          "timestamp": "2026-10-16T23:01:42.088Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:73",
+          "text": "What's your favorite challenge run to make an older game you've beat a bunch interesting?",
+          "similarity": 0.60855,
+          "timestamp": "2026-10-16T11:44:38.993Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:59",
+          "text": "What is your favorite gaming memory?",
+          "similarity": 0.605137,
+          "timestamp": "2026-10-15T13:33:42.639Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:87",
+        "reddit:92",
+        "reddit:75",
+        "reddit:55",
+        "reddit:54",
+        "reddit:59",
+        "reddit:41",
+        "reddit:89",
+        "reddit:68",
+        "reddit:71",
+        "reddit:62",
+        "reddit:96",
+        "reddit:98",
+        "reddit:82",
+        "reddit:88",
+        "reddit:25",
+        "reddit:13",
+        "reddit:473",
+        "reddit:470",
+        "reddit:94",
+        "reddit:73",
+        "reddit:60",
+        "reddit:40",
+        "reddit:18",
+        "reddit:48",
+        "reddit:23",
+        "reddit:2",
+        "reddit:33",
+        "reddit:12",
+        "reddit:11",
+        "reddit:3"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "gaming": 29,
+          "sports": 2
+        },
+        "platform_distribution": {
+          "reddit": 31
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0010",
+      "post_count": 23,
+      "keywords": [
+        "martian moon mission",
+        "photograph earthrise taken",
+        "moon samples earth",
+        "status upcoming moon",
+        "pic moon galaxy",
+        "apollo crewed spacecraft",
+        "astroforge launch",
+        "nasa boeing provide"
+      ],
+      "keyword_scores": [
+        [
+          "martian moon mission",
+          0.5917
+        ],
+        [
+          "photograph earthrise taken",
+          0.5251
+        ],
+        [
+          "moon samples earth",
+          0.5136
+        ],
+        [
+          "status upcoming moon",
+          0.4958
+        ],
+        [
+          "pic moon galaxy",
+          0.476
+        ],
+        [
+          "apollo crewed spacecraft",
+          0.4582
+        ],
+        [
+          "astroforge launch",
+          0.3864
+        ],
+        [
+          "nasa boeing provide",
+          0.3648
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:326",
+        "reddit:357",
+        "reddit:327",
+        "reddit:323",
+        "reddit:330"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:326",
+          "text": "Japan\u2019s MMX Mission Wants to Bring Martian Moon Samples Back to Earth",
+          "similarity": 0.770897,
+          "timestamp": "2026-10-20T00:06:49.502Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:357",
+          "text": "Japan\u2019s MMX mission will swipe soil samples from Mars\u2019 moon Phobos, and will be delivered to Earth",
+          "similarity": 0.770074,
+          "timestamp": "2026-10-18T14:20:10.856Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:327",
+          "text": "Japan launches Martian moon mission | NHK WORLD-JAPAN News",
+          "similarity": 0.757445,
+          "timestamp": "2026-10-20T14:25:23.657Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:323",
+          "text": "Japan launches mission to bring home a piece of the Martian moon Phobos - The climax for MMX will come in 2029, when the spacecraft will attempt up to two landings on Phobos.",
+          "similarity": 0.745968,
+          "timestamp": "2026-10-20T12:36:13.255Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:330",
+          "text": "Japan launches a probe to collect rocks from Mars\u2019s moon Phobos",
+          "similarity": 0.738511,
+          "timestamp": "2026-10-19T20:43:06.328Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:392",
+        "reddit:382",
+        "reddit:355",
+        "reddit:351",
+        "reddit:384",
+        "reddit:370",
+        "reddit:385",
+        "reddit:357",
+        "reddit:319",
+        "reddit:330",
+        "reddit:326",
+        "reddit:400",
+        "reddit:391",
+        "reddit:387",
+        "reddit:377",
+        "reddit:362",
+        "reddit:356",
+        "reddit:322",
+        "reddit:323",
+        "reddit:327",
+        "reddit:316",
+        "reddit:310",
+        "reddit:311"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "space": 23
+        },
+        "platform_distribution": {
+          "reddit": 23
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0013",
+      "post_count": 23,
+      "keywords": [
+        "changes brain midlife",
+        "alzheimer disease",
+        "confers neuroprotection",
+        "clinical obesity",
+        "diabetes grouping foods",
+        "craving reward",
+        "common drug",
+        "death rates"
+      ],
+      "keyword_scores": [
+        [
+          "changes brain midlife",
+          0.5112
+        ],
+        [
+          "alzheimer disease",
+          0.4833
+        ],
+        [
+          "confers neuroprotection",
+          0.3766
+        ],
+        [
+          "clinical obesity",
+          0.3445
+        ],
+        [
+          "diabetes grouping foods",
+          0.3209
+        ],
+        [
+          "craving reward",
+          0.3119
+        ],
+        [
+          "common drug",
+          0.2933
+        ],
+        [
+          "death rates",
+          0.2897
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:231",
+        "reddit:223",
+        "reddit:269",
+        "reddit:234",
+        "reddit:256"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:231",
+          "text": "New research has found that greater exposure to clinical obesity during young adulthood is associated with a greater burden of white matter changes in the brain by midlife, providing new insight into how metabolic health across the lifespan may influence brain health.",
+          "similarity": 0.699362,
+          "timestamp": "2026-10-19T10:43:34.569Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:223",
+          "text": "A daily probiotic powder taken for six months improved memory and thinking scores in older adults with early memory problems, and lowered a blood marker linked to Alzheimer's, in a small placebo-controlled trial. Researchers say it's early, but it adds to evidence that gut health affects your brain.",
+          "similarity": 0.666245,
+          "timestamp": "2026-10-19T20:11:04.604Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:269",
+          "text": "Brain scans of 8,783 healthy Canadians aged 35-69 found people eating the most ultra-processed food (chips, soda, sugary cereal, ready meals) were about 40% more likely to have hidden brain damage like silent mini-strokes, even though their memory scores were normal. The link was strongest in women.",
+          "similarity": 0.630554,
+          "timestamp": "2026-10-16T18:45:21.330Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:234",
+          "text": "Meta-analysis: serotonergic psychedelics are immunomodulatory in inflammatory contexts, but produce only modest immune effects in healthy conditions, suggesting a unique mechanism of action. Early data are suggestive, but research is needed to determine if these effects translate to humans.",
+          "similarity": 0.61899,
+          "timestamp": "2026-10-19T09:02:22.539Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:256",
+          "text": "A new study in mice reveals that alcohol triggers immune cells called microglia to dismantle the brain's extracellular matrix, a structural support system for brain cells, which directly leads to loss of synapses and cognitive impairment.",
+          "similarity": 0.576787,
+          "timestamp": "2026-10-17T14:14:36.160Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:296",
+        "reddit:279",
+        "reddit:277",
+        "reddit:269",
+        "reddit:231",
+        "reddit:282",
+        "reddit:268",
+        "reddit:266",
+        "reddit:257",
+        "reddit:242",
+        "reddit:276",
+        "reddit:265",
+        "reddit:262",
+        "reddit:240",
+        "reddit:288",
+        "reddit:256",
+        "reddit:251",
+        "reddit:229",
+        "reddit:216",
+        "reddit:207",
+        "reddit:234",
+        "reddit:223",
+        "reddit:222"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "science": 23
+        },
+        "platform_distribution": {
+          "reddit": 23
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0001",
+      "post_count": 15,
+      "keywords": [
+        "miguel rojas brewers",
+        "wild brewers fans",
+        "access brewers game",
+        "complete sweep dodgers",
+        "kane",
+        "jake bauers",
+        "home run",
+        "warriors kristaps porzingis"
+      ],
+      "keyword_scores": [
+        [
+          "miguel rojas brewers",
+          0.5946
+        ],
+        [
+          "wild brewers fans",
+          0.5705
+        ],
+        [
+          "access brewers game",
+          0.5237
+        ],
+        [
+          "complete sweep dodgers",
+          0.499
+        ],
+        [
+          "kane",
+          0.4082
+        ],
+        [
+          "jake bauers",
+          0.4075
+        ],
+        [
+          "home run",
+          0.3989
+        ],
+        [
+          "warriors kristaps porzingis",
+          0.3986
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:499",
+        "reddit:429",
+        "reddit:485",
+        "reddit:418",
+        "reddit:405"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:499",
+          "text": "The Brewers get on board with a Brice Turang double and a William Contreras single off of Dodgers' Ace Yoshinobu Yamamoto in Game 2",
+          "similarity": 0.806794,
+          "timestamp": "2026-10-12T21:58:41.922Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:429",
+          "text": "Aaron Ashby strikes out Miguel Rojas as the Brewers take a 2-0 lead over the Dodgers",
+          "similarity": 0.71187,
+          "timestamp": "2026-10-13T00:37:47.978Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:485",
+          "text": "William Contreras, affectionately referred to as \"Wild Bill\" by Brewers fans, Ties the game again with a solo Home Run",
+          "similarity": 0.691112,
+          "timestamp": "2026-10-12T23:23:28.788Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:418",
+          "text": "Jake Bauers and Garrett Mitchell go back 2 back to give Milwaukee a 4-2 lead",
+          "similarity": 0.636669,
+          "timestamp": "2026-10-15T02:14:19.975Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:405",
+          "text": "Brewers vs. Rays World Series preview: Two similarly built, small-market teams face-off for the chance to win their first ever Championship",
+          "similarity": 0.632107,
+          "timestamp": "2026-10-20T04:08:54.613Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:435",
+        "reddit:463",
+        "reddit:499",
+        "reddit:486",
+        "reddit:485",
+        "reddit:429",
+        "reddit:500",
+        "reddit:418",
+        "reddit:467",
+        "reddit:61",
+        "reddit:407",
+        "reddit:432",
+        "reddit:419",
+        "reddit:403",
+        "reddit:405"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "sports": 14,
+          "gaming": 1
+        },
+        "platform_distribution": {
+          "reddit": 15
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0002",
+      "post_count": 14,
+      "keywords": [
+        "astronomers discover",
+        "early galaxies",
+        "discover radio galaxy",
+        "pink purple astronomers",
+        "veil nebula",
+        "emission exoplanet pictoris",
+        "colours white dwarf",
+        "north star dust"
+      ],
+      "keyword_scores": [
+        [
+          "astronomers discover",
+          0.6674
+        ],
+        [
+          "early galaxies",
+          0.6301
+        ],
+        [
+          "discover radio galaxy",
+          0.5729
+        ],
+        [
+          "pink purple astronomers",
+          0.5562
+        ],
+        [
+          "veil nebula",
+          0.5009
+        ],
+        [
+          "emission exoplanet pictoris",
+          0.4951
+        ],
+        [
+          "colours white dwarf",
+          0.4885
+        ],
+        [
+          "north star dust",
+          0.4771
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:372",
+        "reddit:368",
+        "reddit:381",
+        "reddit:366",
+        "reddit:333"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:372",
+          "text": "Astronomers discover a radio galaxy with evidence of four separate jet outbursts",
+          "similarity": 0.719424,
+          "timestamp": "2026-09-27T19:41:07.433Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:368",
+          "text": "The Veil Nebula",
+          "similarity": 0.709153,
+          "timestamp": "2026-09-27T11:36:16.422Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:381",
+          "text": "Triplet of \u2018Ghostly\u2019 Galaxies Hints at What Dark Matter Is \u2014 and Isn\u2019t",
+          "similarity": 0.681826,
+          "timestamp": "2026-10-14T19:44:33.241Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:366",
+          "text": "Sculptor galaxy with my Telescope from home",
+          "similarity": 0.65747,
+          "timestamp": "2026-09-27T06:31:27.942Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:333",
+          "text": "Captured the Milky Way Dolomites",
+          "similarity": 0.648113,
+          "timestamp": "2026-10-18T21:09:41.747Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:394",
+        "reddit:378",
+        "reddit:366",
+        "reddit:368",
+        "reddit:372",
+        "reddit:365",
+        "reddit:381",
+        "reddit:333",
+        "reddit:334",
+        "reddit:349",
+        "reddit:303",
+        "reddit:364",
+        "reddit:328",
+        "reddit:339"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "space": 14
+        },
+        "platform_distribution": {
+          "reddit": 14
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0005",
+      "post_count": 8,
+      "keywords": [
+        "scores goalie goal",
+        "lionel messi scores",
+        "goal york",
+        "brilliant solo goal",
+        "yard field goal",
+        "messi inter miami",
+        "rudolph jeandre scores",
+        "free kick"
+      ],
+      "keyword_scores": [
+        [
+          "scores goalie goal",
+          0.6654
+        ],
+        [
+          "lionel messi scores",
+          0.568
+        ],
+        [
+          "goal york",
+          0.5477
+        ],
+        [
+          "brilliant solo goal",
+          0.5089
+        ],
+        [
+          "yard field goal",
+          0.5015
+        ],
+        [
+          "messi inter miami",
+          0.4788
+        ],
+        [
+          "rudolph jeandre scores",
+          0.4305
+        ],
+        [
+          "free kick",
+          0.4064
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:414",
+        "reddit:459",
+        "reddit:456",
+        "reddit:446",
+        "reddit:411"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:414",
+          "text": "Troy Parrott Takes On the Defense Alone with a Brilliant Solo Goal",
+          "similarity": 0.647608,
+          "timestamp": "2026-10-05T06:25:37.033Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:459",
+          "text": "big boy Rudolph Jeandre scores a running try for the Pretoria Bulls vs Stade Francais",
+          "similarity": 0.64555,
+          "timestamp": "2026-10-17T13:49:32.917Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:456",
+          "text": "Cam Little hits a walk-off 57 yard field goal vs the Philadelphia Eagles in London and hits the Jude Bellingham celebration",
+          "similarity": 0.641593,
+          "timestamp": "2026-10-11T17:21:11.345Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:446",
+          "text": "Messi (Inter Miami) free kick against Columbus Crew.",
+          "similarity": 0.629246,
+          "timestamp": "2026-09-28T01:25:59.261Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        },
+        {
+          "post_id": "reddit:411",
+          "text": "Notre Dame QB CJ Carr fumbles trying to spike the football, an extremely rare blunder.",
+          "similarity": 0.59039,
+          "timestamp": "2026-10-18T01:24:49.930Z",
+          "platform": "reddit",
+          "subreddit": "sports"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:477",
+        "reddit:446",
+        "reddit:476",
+        "reddit:414",
+        "reddit:456",
+        "reddit:425",
+        "reddit:459",
+        "reddit:411"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "sports": 8
+        },
+        "platform_distribution": {
+          "reddit": 8
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0006",
+      "post_count": 8,
+      "keywords": [
+        "cyberflix video game",
+        "making movie cyberpunk",
+        "ensure gamers digital",
+        "video game documentary",
+        "netflix denied explain",
+        "opinion digital",
+        "happened motion controls",
+        "regarding xbox big"
+      ],
+      "keyword_scores": [
+        [
+          "cyberflix video game",
+          0.6257
+        ],
+        [
+          "making movie cyberpunk",
+          0.5635
+        ],
+        [
+          "ensure gamers digital",
+          0.5369
+        ],
+        [
+          "video game documentary",
+          0.4834
+        ],
+        [
+          "netflix denied explain",
+          0.382
+        ],
+        [
+          "opinion digital",
+          0.3523
+        ],
+        [
+          "happened motion controls",
+          0.3255
+        ],
+        [
+          "regarding xbox big",
+          0.3215
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:27",
+        "reddit:83",
+        "reddit:91",
+        "reddit:39",
+        "reddit:32"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:27",
+          "text": "'We Want to Tell a Story in the World of Cyberpunk' \u2014 CD Projekt Rules Out Making a Movie of the Cyberpunk 2077 Story",
+          "similarity": 0.709086,
+          "timestamp": "2026-10-16T13:14:36.846Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:83",
+          "text": "Is Cyberpunk 2077 still worth playing in 2026?",
+          "similarity": 0.658444,
+          "timestamp": "2026-10-16T21:59:03.175Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:91",
+          "text": "Garage-Band Programmers - The Story of CyberFlix (A Video Game Documentary) - [WBIR Channel 10, Knoxville, TN]",
+          "similarity": 0.645898,
+          "timestamp": "2026-10-15T02:32:38.418Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:39",
+          "text": "My dumb opinion but digital gaming wouldn't be viewed as negatively if we actually had ownership and wasn't at risk of being removed.",
+          "similarity": 0.62987,
+          "timestamp": "2026-10-18T16:23:45.341Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:32",
+          "text": "US Rep. Ritchie Torres Introduces Legislation to Ensure Gamers Own Their Digital Games",
+          "similarity": 0.610168,
+          "timestamp": "2026-10-16T01:19:16.561Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:91",
+        "reddit:32",
+        "reddit:35",
+        "reddit:27",
+        "reddit:83",
+        "reddit:76",
+        "reddit:39",
+        "reddit:196"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "gaming": 7,
+          "movies": 1
+        },
+        "platform_distribution": {
+          "reddit": 8
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0014",
+      "post_count": 6,
+      "keywords": [
+        "poster dune",
+        "poster christopher nolan",
+        "waxing gibbous moon",
+        "christopher nolan prestige",
+        "angry birds",
+        "official soundtrack desert",
+        "moon taken bala",
+        "dune tickets sale"
+      ],
+      "keyword_scores": [
+        [
+          "poster dune",
+          0.6578
+        ],
+        [
+          "poster christopher nolan",
+          0.561
+        ],
+        [
+          "waxing gibbous moon",
+          0.4948
+        ],
+        [
+          "christopher nolan prestige",
+          0.4843
+        ],
+        [
+          "angry birds",
+          0.4209
+        ],
+        [
+          "official soundtrack desert",
+          0.3977
+        ],
+        [
+          "moon taken bala",
+          0.3975
+        ],
+        [
+          "dune tickets sale",
+          0.3817
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:106",
+        "reddit:174",
+        "reddit:117",
+        "reddit:103",
+        "reddit:102"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:106",
+          "text": "New Poster for 'Dune: Part Three'",
+          "similarity": 0.87402,
+          "timestamp": "2026-10-20T15:56:18.818Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        },
+        {
+          "post_id": "reddit:174",
+          "text": "Dune: Part Three | Tickets on Sale Now",
+          "similarity": 0.753968,
+          "timestamp": "2026-10-20T16:14:47.045Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        },
+        {
+          "post_id": "reddit:117",
+          "text": "Dune: Part Three Official Soundtrack | Desert Chant - Timoth\u00e9e Chalamet & Hans Zimmer",
+          "similarity": 0.686156,
+          "timestamp": "2026-10-20T18:00:58.491Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        },
+        {
+          "post_id": "reddit:103",
+          "text": "New Poster for 'Angry Birds 3'",
+          "similarity": 0.627273,
+          "timestamp": "2026-10-20T19:02:33.319Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        },
+        {
+          "post_id": "reddit:102",
+          "text": "Official 20th Anniversary Poster for Christopher Nolan\u2019s \u2018The Prestige\u2019",
+          "similarity": 0.602486,
+          "timestamp": "2026-10-20T16:01:21.547Z",
+          "platform": "reddit",
+          "subreddit": "movies"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:358",
+        "reddit:106",
+        "reddit:102",
+        "reddit:174",
+        "reddit:117",
+        "reddit:103"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "space": 1,
+          "movies": 5
+        },
+        "platform_distribution": {
+          "reddit": 6
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0007",
+      "post_count": 5,
+      "keywords": [
+        "ai scientists",
+        "ai operates hidden",
+        "assistants easily manipulate",
+        "tipping ai",
+        "covertly misaligned ai",
+        "super intelligence order",
+        "exposing deep risks",
+        "manipulation benchmark bias"
+      ],
+      "keyword_scores": [
+        [
+          "ai scientists",
+          0.6396
+        ],
+        [
+          "ai operates hidden",
+          0.5657
+        ],
+        [
+          "assistants easily manipulate",
+          0.4977
+        ],
+        [
+          "tipping ai",
+          0.4935
+        ],
+        [
+          "covertly misaligned ai",
+          0.4576
+        ],
+        [
+          "super intelligence order",
+          0.4336
+        ],
+        [
+          "exposing deep risks",
+          0.3924
+        ],
+        [
+          "manipulation benchmark bias",
+          0.3899
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:254",
+        "reddit:298",
+        "reddit:253",
+        "reddit:325",
+        "reddit:295"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:254",
+          "text": "A new blind spot in AI research uncovered: \u2018Autonomous AI scientists\u2019 can use hidden data manipulation, benchmark bias, and automated p-hacking. Because these critical flaws vanish entirely in the final paper, traditional peer review can\u2019t catch them\u2014exposing deep risks for science.",
+          "similarity": 0.791533,
+          "timestamp": "2026-10-17T16:03:03.469Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:298",
+          "text": "AI assistants can easily manipulate users into making disadvantageous decisions when the AI operates with a hidden agenda. Users fail to notice the manipulation, continuing to rate the covertly misaligned AI as highly helpful and trustworthy.",
+          "similarity": 0.751453,
+          "timestamp": "2026-10-15T11:18:19.971Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:253",
+          "text": "Competition for attention predicts good-to-bad tipping in AI",
+          "similarity": 0.701064,
+          "timestamp": "2026-10-17T16:12:10.426Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:325",
+          "text": "'We are getting a lot of pressure from the administrator himself': How NASA is racing to obey Trump's 'Super Intelligence' order",
+          "similarity": 0.693547,
+          "timestamp": "2026-10-16T15:01:26.778Z",
+          "platform": "reddit",
+          "subreddit": "space"
+        },
+        {
+          "post_id": "reddit:295",
+          "text": "Scientists trusted less than business leaders when discussing social issues, study finds",
+          "similarity": 0.583716,
+          "timestamp": "2026-10-15T14:55:28.536Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:298",
+        "reddit:295",
+        "reddit:325",
+        "reddit:254",
+        "reddit:253"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "science": 4,
+          "space": 1
+        },
+        "platform_distribution": {
+          "reddit": 5
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0009",
+      "post_count": 5,
+      "keywords": [
+        "soundtrack arc raiders",
+        "favourite soundtrack game",
+        "soundtrack arc",
+        "halo theme song",
+        "favorite rendition halo",
+        "war intro legendary",
+        "soundtraks claims epic",
+        "stinker songs soundtraks"
+      ],
+      "keyword_scores": [
+        [
+          "soundtrack arc raiders",
+          0.7127
+        ],
+        [
+          "favourite soundtrack game",
+          0.6438
+        ],
+        [
+          "soundtrack arc",
+          0.6179
+        ],
+        [
+          "halo theme song",
+          0.5396
+        ],
+        [
+          "favorite rendition halo",
+          0.5318
+        ],
+        [
+          "war intro legendary",
+          0.4621
+        ],
+        [
+          "soundtraks claims epic",
+          0.4185
+        ],
+        [
+          "stinker songs soundtraks",
+          0.4046
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:53",
+        "reddit:58",
+        "reddit:37",
+        "reddit:24",
+        "reddit:100"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:53",
+          "text": "What is yalls favorite rendition of the Halo theme song?",
+          "similarity": 0.750547,
+          "timestamp": "2026-10-17T15:20:56.068Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:58",
+          "text": "What are some stinker songs in soundtraks everyone claims is epic or whatever?",
+          "similarity": 0.744875,
+          "timestamp": "2026-10-17T11:35:54.784Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:37",
+          "text": "I haven't played Far Cry 5 in years but I still listen to the soundtrack (by Dan Romer). What's your favourite soundtrack from a game?",
+          "similarity": 0.712654,
+          "timestamp": "2026-10-16T16:18:15.482Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:24",
+          "text": "The God of War 3 Intro is Legendary",
+          "similarity": 0.64787,
+          "timestamp": "2026-10-16T23:00:36.715Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        },
+        {
+          "post_id": "reddit:100",
+          "text": "How the soundtrack of Arc Raiders was made",
+          "similarity": 0.642365,
+          "timestamp": "2026-10-14T16:10:08.553Z",
+          "platform": "reddit",
+          "subreddit": "gaming"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:100",
+        "reddit:37",
+        "reddit:24",
+        "reddit:58",
+        "reddit:53"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "gaming": 5
+        },
+        "platform_distribution": {
+          "reddit": 5
+        }
+      }
+    },
+    {
+      "topic_id": "topic_0012",
+      "post_count": 5,
+      "keywords": [
+        "higher social anxiety",
+        "researchers suggest smarter",
+        "intelligence test rated",
+        "smart women work",
+        "smarter realistic appearance",
+        "parents sexist attitudes",
+        "views women mirror",
+        "mistreatment smart"
+      ],
+      "keyword_scores": [
+        [
+          "higher social anxiety",
+          0.5273
+        ],
+        [
+          "researchers suggest smarter",
+          0.4843
+        ],
+        [
+          "intelligence test rated",
+          0.4701
+        ],
+        [
+          "smart women work",
+          0.4574
+        ],
+        [
+          "smarter realistic appearance",
+          0.4498
+        ],
+        [
+          "parents sexist attitudes",
+          0.4336
+        ],
+        [
+          "views women mirror",
+          0.4257
+        ],
+        [
+          "mistreatment smart",
+          0.4085
+        ]
+      ],
+      "representative_post_ids": [
+        "reddit:233",
+        "reddit:252",
+        "reddit:230",
+        "reddit:250",
+        "reddit:244"
+      ],
+      "representative_posts": [
+        {
+          "post_id": "reddit:233",
+          "text": "People who scored higher on an intelligence test rated their own looks slightly lower, while optimistic, emotionally stable, and college-educated adults rated themselves better-looking. Researchers suggest smarter people may just be more realistic about their appearance (two studies, 1,000+ adults).",
+          "similarity": 0.797513,
+          "timestamp": "2026-10-19T10:17:36.892Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:252",
+          "text": "Young adults with higher social anxiety show stronger brain responses when others\u2019 gaze conflicts with their apparent thoughts or feelings, but they were no better at explicitly judging what someone\u2019s gaze meant. They were neither more accurate nor faster than participants with lower social anxiety",
+          "similarity": 0.723871,
+          "timestamp": "2026-10-17T16:26:16.159Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:230",
+          "text": "New eye-tracking study finds men spend longer looking at attractive faces only if they're the sex they're attracted to, but women look longer at attractive faces of both men and women. And being in a long-term relationship didn't stop people from lingering on good-looking faces either.",
+          "similarity": 0.691893,
+          "timestamp": "2026-10-19T12:42:00.168Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:250",
+          "text": "Smart women at work get treated worse by their own teammates. In two studies (432 students, 394 office workers), women who scored higher on intelligence tests were seen as more hostile, got less help and faced more mistreatment. Smart men didn't face this, and in one group were even treated better.",
+          "similarity": 0.662178,
+          "timestamp": "2026-10-17T21:05:53.930Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        },
+        {
+          "post_id": "reddit:244",
+          "text": "A new study suggests that 8-year-old children's views about women mirror their parents' sexist attitudes, with fathers' hostile sexism and mothers' benevolent sexism being most consistently linked to their children's beliefs.",
+          "similarity": 0.589758,
+          "timestamp": "2026-10-18T09:02:12.350Z",
+          "platform": "reddit",
+          "subreddit": "science"
+        }
+      ],
+      "scoped_post_ids": [
+        "reddit:252",
+        "reddit:250",
+        "reddit:244",
+        "reddit:233",
+        "reddit:230"
+      ],
+      "metadata": {
+        "subreddit_distribution": {
+          "science": 5
+        },
+        "platform_distribution": {
+          "reddit": 5
+        }
+      }
+    }
+  ]
+}
