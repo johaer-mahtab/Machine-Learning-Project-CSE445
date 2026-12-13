@@ -1,0 +1,102 @@
+project:
+  name: "cse445-dynamic-topic-trends"
+  seed: 42
+  log_level: "INFO"
+  data_path: "data/posts.csv"
+  artifacts_dir: "artifacts"
+
+preprocessing:
+  default_platform: "reddit"
+  missing_timestamp_policy: "impute_median" # impute_median | impute_prev | impute_now | drop
+  min_text_length: 3
+  max_text_length: 10000
+  deduplicate_exact: true
+  deduplicate_normalized: true
+  lowercase_clean_text: false
+  preserve_hashtags: true
+  preserve_mentions: true
+  strip_urls: true
+
+embeddings:
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  dimension: 384
+  batch_size: 64
+  normalize_embeddings: true
+  device: "auto"
+  cache_path: "artifacts/posts_embeddings.npz"
+
+denstream:
+  epsilon: 0.75
+  beta: 0.2
+  mu: 3.0
+  lambda_decay: 0.005
+  time_unit: "hours" # hours | seconds | days
+  init_buffer_size: 50
+  pruning_interval: 50
+  macro_cluster_interval: 100
+  macro_eps_multiplier: 1.5
+  macro_min_weight: 3.0
+  distance_metric: "euclidean_l2_normalized"
+
+tracking:
+  continuation_threshold: 0.72
+  split_merge_threshold: 0.58
+  dormant_reactivation_threshold: 0.68
+  centroid_weight: 0.60
+  keyword_weight: 0.15
+  composition_weight: 0.15
+  temporal_weight: 0.10
+  max_temporal_gap_hours: 168.0
+  min_new_topic_posts: 3
+
+labeling:
+  keybert:
+    ngram_min: 1
+    ngram_max: 3
+    top_n: 8
+    use_mmr: true
+    diversity: 0.5
+    representative_posts_count: 5
+  llm:
+    provider: "openai_compatible" # openai_compatible | gemini | ollama | fallback
+    model: "gpt-4o-mini"
+    api_base: ""
+    temperature: 0.2
+    max_tokens: 256
+    timeout_seconds: 30
+    centroid_drift_threshold: 0.18
+    keyword_turnover_threshold: 0.50
+    min_posts_for_relabel: 5
+
+trends:
+  window_size_hours: 24.0
+  short_rolling_windows: 3
+  long_rolling_windows: 7
+  growth_pseudocount: 1.0
+  min_volume_emerging: 3
+  min_volume_trending: 5
+  min_consecutive_windows: 2
+  emerging_max_age_windows: 4
+  emerging_growth_threshold: 0.35
+  trending_growth_threshold: 0.50
+  trending_z_score_threshold: 1.5
+  declining_growth_threshold: -0.30
+  declining_z_score_threshold: -1.0
+  dormant_inactivity_windows: 3
+  cusum_threshold: 2.5
+  cusum_drift: 0.5
+
+database:
+  host: "localhost"
+  port: 5432
+  name: "cse445_trends"
+  user: "postgres"
+  pool_min_size: 1
+  pool_max_size: 10
+  vector_index_type: "hnsw" # hnsw | ivfflat
+  hnsw_m: 16
+  hnsw_ef_construction: 64
+
+api:
+  host: "127.0.0.1"
+  port: 8000
