@@ -111,20 +111,20 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument(
-        "--epsilon", type=float, default=0.68, help="DenStream base epsilon."
+        "--epsilon", type=float, default=0.72, help="DenStream base epsilon."
     )
-    parser.add_argument("--beta", type=float, default=0.4, help="DenStream base beta.")
-    parser.add_argument("--mu", type=float, default=3.0, help="DenStream base mu.")
+    parser.add_argument("--beta", type=float, default=0.5, help="DenStream base beta.")
+    parser.add_argument("--mu", type=float, default=4.0, help="DenStream base mu.")
     parser.add_argument(
         "--decay-lambda",
         type=float,
-        default=0.005,
+        default=0.002,
         help="DenStream exponential decay lambda (per hour).",
     )
     parser.add_argument(
         "--macro-eps-factor",
         type=float,
-        default=1.45,
+        default=1.25,
         help="DenStream offline macro-clustering epsilon multiplier.",
     )
     parser.add_argument(
@@ -180,6 +180,27 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             macro_epsilon_factor=args.macro_eps_factor,
         )
 
+    real_sweep = (
+        None
+        if args.synthetic
+        else {
+            "epsilon": [0.65, 0.72, 0.76, 0.80, 0.84],
+            "beta": [0.35, 0.45, 0.50, 0.65],
+            "mu": [2.5, 3.0, 4.0, 5.0],
+            "decay_lambda": [0.001, 0.002, 0.005, 0.02],
+        }
+    )
+    optics_params = (
+        None
+        if args.synthetic
+        else {"min_samples": 4, "xi": 0.02, "min_cluster_size": 4, "metric": "cosine"}
+    )
+    hdbscan_params = (
+        None
+        if args.synthetic
+        else {"min_cluster_size": 5, "min_samples": 3, "metric": "cosine"}
+    )
+
     report = run_full_evaluation_suite(
         ds["embeddings"],
         ds["timestamps"],
@@ -187,6 +208,9 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         dataset_name=dataset_name,
         seed=args.seed,
         denstream_config=ds_cfg,
+        optics_params=optics_params,
+        hdbscan_params=hdbscan_params,
+        param_sweep=real_sweep,
         reference_labels=ds.get("reference_labels"),
         texts=ds.get("texts"),
         platforms=ds.get("platforms"),

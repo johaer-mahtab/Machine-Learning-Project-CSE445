@@ -1,0 +1,563 @@
+{
+  "protocol_version": "1.0",
+  "instructions": "Independently score each discovered topic on the five 1-5 rubric criteria using the representative posts, KeyBERT keywords, and LLM topic label. Compute inter-annotator agreement (e.g., Krippendorff's alpha) when >= 2 reviewers score the same rubric.",
+  "criteria": [
+    {
+      "criterion": "semantic_coherence",
+      "scale": "1-5",
+      "description": "Do representative posts in this topic clearly belong to a single coherent theme?",
+      "anchors": {
+        "1": "Unrelated posts mixed randomly",
+        "3": "Mostly related with noticeable off-topic contamination",
+        "5": "Tightly cohesive discussion around one clear theme"
+      }
+    },
+    {
+      "criterion": "topic_distinctness",
+      "scale": "1-5",
+      "description": "Is this topic meaningfully distinct from other discovered topics (not a duplicate fragment)?",
+      "anchors": {
+        "1": "Duplicate fragment of another topic",
+        "3": "Partially overlaps another topic",
+        "5": "Clearly distinct thematic niche"
+      }
+    },
+    {
+      "criterion": "label_faithfulness",
+      "scale": "1-5",
+      "description": "Does the LLM-generated topic_name and description accurately reflect the representative posts without hallucination?",
+      "anchors": {
+        "1": "Misleading or hallucinated label",
+        "3": "Broadly accurate but overly generic",
+        "5": "Concise, accurate, and grounded in the posts"
+      }
+    },
+    {
+      "criterion": "keyword_relevance",
+      "scale": "1-5",
+      "description": "Are the KeyBERT keywords meaningful, topic-specific, and free of boilerplate noise?",
+      "anchors": {
+        "1": "Noisy/generic stopwords or irrelevant tokens",
+        "3": "Mixed useful and generic terms",
+        "5": "High-signal, discriminative topic phrases"
+      }
+    },
+    {
+      "criterion": "noise_isolation",
+      "scale": "1-5",
+      "description": "Are spam/outlier posts excluded from this topic's core representation?",
+      "anchors": {
+        "1": "Dominated by noise or single-post outliers",
+        "3": "Minor noise present",
+        "5": "Clean, genuine multi-post topic"
+      }
+    }
+  ],
+  "total_topics_for_review": 12,
+  "topics": [
+    {
+      "topic_id": "denstream_topic_3",
+      "post_count": 28,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "23",
+          "cosine_to_centroid": 0.6705,
+          "text": ""
+        },
+        {
+          "post_id": "60",
+          "cosine_to_centroid": 0.6662,
+          "text": ""
+        },
+        {
+          "post_id": "13",
+          "cosine_to_centroid": 0.6509,
+          "text": ""
+        },
+        {
+          "post_id": "2",
+          "cosine_to_centroid": 0.6428,
+          "text": ""
+        },
+        {
+          "post_id": "54",
+          "cosine_to_centroid": 0.6307,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_2",
+      "post_count": 15,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "67",
+          "cosine_to_centroid": 0.7108,
+          "text": ""
+        },
+        {
+          "post_id": "49",
+          "cosine_to_centroid": 0.7055,
+          "text": ""
+        },
+        {
+          "post_id": "163",
+          "cosine_to_centroid": 0.6968,
+          "text": ""
+        },
+        {
+          "post_id": "188",
+          "cosine_to_centroid": 0.6908,
+          "text": ""
+        },
+        {
+          "post_id": "70",
+          "cosine_to_centroid": 0.6838,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_7",
+      "post_count": 15,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "165",
+          "cosine_to_centroid": 0.8117,
+          "text": ""
+        },
+        {
+          "post_id": "134",
+          "cosine_to_centroid": 0.7965,
+          "text": ""
+        },
+        {
+          "post_id": "146",
+          "cosine_to_centroid": 0.7444,
+          "text": ""
+        },
+        {
+          "post_id": "150",
+          "cosine_to_centroid": 0.6922,
+          "text": ""
+        },
+        {
+          "post_id": "156",
+          "cosine_to_centroid": 0.6707,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_0",
+      "post_count": 11,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "306",
+          "cosine_to_centroid": 0.717,
+          "text": ""
+        },
+        {
+          "post_id": "324",
+          "cosine_to_centroid": 0.7115,
+          "text": ""
+        },
+        {
+          "post_id": "333",
+          "cosine_to_centroid": 0.6946,
+          "text": ""
+        },
+        {
+          "post_id": "343",
+          "cosine_to_centroid": 0.6839,
+          "text": ""
+        },
+        {
+          "post_id": "366",
+          "cosine_to_centroid": 0.6428,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_1",
+      "post_count": 7,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "403",
+          "cosine_to_centroid": 0.7843,
+          "text": ""
+        },
+        {
+          "post_id": "405",
+          "cosine_to_centroid": 0.7709,
+          "text": ""
+        },
+        {
+          "post_id": "407",
+          "cosine_to_centroid": 0.767,
+          "text": ""
+        },
+        {
+          "post_id": "429",
+          "cosine_to_centroid": 0.7613,
+          "text": ""
+        },
+        {
+          "post_id": "485",
+          "cosine_to_centroid": 0.6429,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_10",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "128",
+          "cosine_to_centroid": 0.8683,
+          "text": ""
+        },
+        {
+          "post_id": "123",
+          "cosine_to_centroid": 0.7623,
+          "text": ""
+        },
+        {
+          "post_id": "105",
+          "cosine_to_centroid": 0.6565,
+          "text": ""
+        },
+        {
+          "post_id": "135",
+          "cosine_to_centroid": 0.6421,
+          "text": ""
+        },
+        {
+          "post_id": "153",
+          "cosine_to_centroid": 0.61,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_11",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "106",
+          "cosine_to_centroid": 0.8657,
+          "text": ""
+        },
+        {
+          "post_id": "174",
+          "cosine_to_centroid": 0.8058,
+          "text": ""
+        },
+        {
+          "post_id": "107",
+          "cosine_to_centroid": 0.7834,
+          "text": ""
+        },
+        {
+          "post_id": "117",
+          "cosine_to_centroid": 0.7578,
+          "text": ""
+        },
+        {
+          "post_id": "102",
+          "cosine_to_centroid": 0.552,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_4",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "426",
+          "cosine_to_centroid": 0.8324,
+          "text": ""
+        },
+        {
+          "post_id": "444",
+          "cosine_to_centroid": 0.8316,
+          "text": ""
+        },
+        {
+          "post_id": "431",
+          "cosine_to_centroid": 0.8029,
+          "text": ""
+        },
+        {
+          "post_id": "383",
+          "cosine_to_centroid": 0.597,
+          "text": ""
+        },
+        {
+          "post_id": "295",
+          "cosine_to_centroid": 0.5042,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_5",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "257",
+          "cosine_to_centroid": 0.7466,
+          "text": ""
+        },
+        {
+          "post_id": "269",
+          "cosine_to_centroid": 0.7363,
+          "text": ""
+        },
+        {
+          "post_id": "268",
+          "cosine_to_centroid": 0.709,
+          "text": ""
+        },
+        {
+          "post_id": "266",
+          "cosine_to_centroid": 0.6991,
+          "text": ""
+        },
+        {
+          "post_id": "282",
+          "cosine_to_centroid": 0.6291,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_6",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "233",
+          "cosine_to_centroid": 0.7909,
+          "text": ""
+        },
+        {
+          "post_id": "252",
+          "cosine_to_centroid": 0.774,
+          "text": ""
+        },
+        {
+          "post_id": "230",
+          "cosine_to_centroid": 0.668,
+          "text": ""
+        },
+        {
+          "post_id": "250",
+          "cosine_to_centroid": 0.642,
+          "text": ""
+        },
+        {
+          "post_id": "278",
+          "cosine_to_centroid": 0.5994,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_8",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "308",
+          "cosine_to_centroid": 0.7885,
+          "text": ""
+        },
+        {
+          "post_id": "332",
+          "cosine_to_centroid": 0.7815,
+          "text": ""
+        },
+        {
+          "post_id": "375",
+          "cosine_to_centroid": 0.7564,
+          "text": ""
+        },
+        {
+          "post_id": "305",
+          "cosine_to_centroid": 0.6579,
+          "text": ""
+        },
+        {
+          "post_id": "307",
+          "cosine_to_centroid": 0.6574,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    },
+    {
+      "topic_id": "denstream_topic_9",
+      "post_count": 5,
+      "topic_name": "",
+      "description": "",
+      "keywords": [],
+      "representative_posts": [
+        {
+          "post_id": "357",
+          "cosine_to_centroid": 0.8877,
+          "text": ""
+        },
+        {
+          "post_id": "330",
+          "cosine_to_centroid": 0.8622,
+          "text": ""
+        },
+        {
+          "post_id": "327",
+          "cosine_to_centroid": 0.8618,
+          "text": ""
+        },
+        {
+          "post_id": "326",
+          "cosine_to_centroid": 0.8559,
+          "text": ""
+        },
+        {
+          "post_id": "323",
+          "cosine_to_centroid": 0.8453,
+          "text": ""
+        }
+      ],
+      "human_scores": {
+        "semantic_coherence": null,
+        "topic_distinctness": null,
+        "label_faithfulness": null,
+        "keyword_relevance": null,
+        "noise_isolation": null
+      },
+      "reviewer_notes": ""
+    }
+  ]
+}
