@@ -333,14 +333,14 @@ class TestDenStreamMechanisms:
         anchors = _orthogonal_anchors(rng, k=3, dim=384)
 
         # Create two nearby p-micro-clusters belonging to Topic A (cannot merge into a
-        # single p-mc because radius would exceed epsilon=0.35, yet centers are within
+        # single p-mc because radius would exceed epsilon=0.35, yet unit centers are within
         # 2 * epsilon = 0.70 so offline macro-clustering links them via density-reachability),
         # plus one distant p-micro-cluster for Topic B and an o-micro-cluster (noise).
         base_a = anchors[0]
-        # cos(a1, a2) = 0.77 -> ||a1 - a2||_2 = sqrt(2*(1-0.77)) = 0.678
+        # cos(a1, a2) = 0.79 -> ||a1 - a2||_2 = sqrt(2*(1-0.79)) = 0.648 < 0.70
         a1 = normalize_vector(base_a)
-        a2 = normalize_vector(0.77 * base_a + math.sqrt(1.0 - 0.77**2) * anchors[2])
-        assert 0.65 < float(np.linalg.norm(a1 - a2)) < 0.70
+        a2 = normalize_vector(0.79 * base_a + math.sqrt(1.0 - 0.79**2) * anchors[2])
+        assert 0.62 < float(np.linalg.norm(a1 - a2)) < 0.67
 
         b1 = anchors[1]
 
@@ -356,9 +356,9 @@ class TestDenStreamMechanisms:
         ds = DenStream(cfg)
 
         # Populate a1 (3 pts -> p-mc with r~0.24), a2 (3 pts -> separate p-mc), b1 (5 pts -> p-mc)
-        for i, p in enumerate(_make_unit_cluster(rng, a1, n=3, noise_scale=0.013)):
+        for i, p in enumerate(_make_unit_cluster(rng, a1, n=3, noise_scale=0.014)):
             ds.partial_fit(p, timestamp=float(i) * 0.1, post_id=f"a1_{i}")
-        for i, p in enumerate(_make_unit_cluster(rng, a2, n=3, noise_scale=0.013)):
+        for i, p in enumerate(_make_unit_cluster(rng, a2, n=3, noise_scale=0.014)):
             ds.partial_fit(p, timestamp=0.5 + float(i) * 0.1, post_id=f"a2_{i}")
         for i, p in enumerate(_make_unit_cluster(rng, b1, n=5, noise_scale=0.010)):
             ds.partial_fit(p, timestamp=1.0 + float(i) * 0.1, post_id=f"b1_{i}")
@@ -487,3 +487,52 @@ class TestDenStreamMechanisms:
         # it MUST be excluded!
         macros = run_macro_clustering([o_mc], current_time=0.0, epsilon=0.5, mu=2.0)
         assert macros == []
+
+    def test_high_dim_unit_center_normalization_prevents_orthogonal_collapse(self) -> None:
+        # Two orthogonal 384-dim p-micro-clusters each with large realistic SBERT radius (~0.72)
+        # have raw center norm sqrt(1 - 0.72^2) ~ 0.69 -> raw center dist ~ 0.98 < 1.32*0.74,
+        # whereas unit_center chordal distance is sqrt(2) ~ 1.414 > 0.977, keeping them distinct!
+        rng = np.random.default_rng(88)
+        anchors = _orthogonal_anchors(rng, k=2, dim=384)
+        pts_a = _make_unit_cluster(rng, anchors[0], n=8, noise_scale=0.055)
+        pts_b = _make_unit_cluster(rng, anchors[1], n=8, noise_scale=0.055)
+
+        mc_a = MicroCluster("mc_a", initial_point=pts_a[0], creation_time=0.0, mc_type="potential", decay_lambda=0.0)
+        for i in range(1, len(pts_a)):
+            mc_a.insert(pts_a[i], timestamp=0.0, post_id=f"a_{i}")
+        mc_b = MicroCluster("mc_b", initial_point=pts_b[0], creation_time=0.0, mc_type="potential", decay_lambda=0.0)
+        for i in range(1, len(pts_b)):
+            mc_b.insert(pts_b[i], timestamp=0.0, post_id=f"b_{i}")
+
+        assert mc_a.radius > 0.65 and mc_b.radius > 0.65
+        macros = run_macro_clustering(
+            [mc_a, mc_b],
+            current_time=0.0,
+            epsilon=0.74,
+            mu=4.0,
+            macro_epsilon_factor=1.32,
+            normalize_centers=True,
+        )
+        assert len(macros) == 2
+
+    def test_real_sbert_calibration_chronological_and_restart_recovery(self) -> None:
+        from pathlib import Path
+        from src.clustering.calibration import (
+            DEFAULT_DATA_PATH,
+            DEFAULT_EMBEDDINGS_PATH,
+            run_calibration,
+        )
+
+        if not (DEFAULT_DATA_PATH.exists() and DEFAULT_EMBEDDINGS_PATH.exists()):
+            pytest.skip("Real dataset or Colab SBERT embeddings artifact not present")
+
+        report = run_calibration(write_artifacts=False)
+        metrics = report["final_metrics"]
+        assert metrics["p_micro_clusters"] > 0
+        assert metrics["active_topics"] >= 5
+        assert metrics["weighted_subreddit_purity"] >= 0.85
+        assert metrics["cosine_silhouette"] > 0.0
+        assert metrics["midstream_restart_exact_match"] is True
+        assert metrics["total_evolution_events"] > 0
+
+

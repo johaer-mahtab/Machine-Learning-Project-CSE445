@@ -148,18 +148,25 @@ def run_macro_clustering(
     mu: float,
     *,
     decay_lambda: float = 0.01,
-    macro_epsilon_factor: float = 2.0,
+    macro_epsilon_factor: float = 1.4,
     distance_metric: str = "euclidean",
     macro_min_weight: Optional[float] = None,
     macro_min_p_clusters: int = 1,
     strict_core_mc: bool = False,
+    normalize_centers: bool = True,
     pass_id: int = 0,
 ) -> list[EphemeralMacroCluster]:
     """Run DBSCAN-style density-reachability macro-clustering over p-micro-clusters.
 
-    Two p-micro-clusters ``c_p`` and ``c_q`` are neighbors if
-    ``dist(center_p, center_q) <= macro_epsilon_factor * epsilon`` (or
-    ``dist(center_p, center_q) <= r_p + r_q`` when radii overlap).
+    Two p-micro-clusters ``c_p`` and ``c_q`` are directly density-reachable neighbors if
+    ``dist(center_p, center_q) <= macro_epsilon_factor * epsilon``.
+
+    High-dimensional L2-normalized embedding adaptation:
+    On 384-dim unit-sphere SBERT embeddings, raw mean centers ``CF1 / w`` shrink inside
+    the sphere with norm ``sqrt(1 - r^2)``, artificially collapsing Euclidean distance
+    between orthogonal micro-clusters. Setting ``normalize_centers=True`` (default)
+    projects each p-micro-cluster center onto the unit hypersphere (``unit_center``) so
+    chordal Euclidean distance ``sqrt(2(1 - cos(u, v)))`` preserves exact angular separation.
 
     A p-micro-cluster ``c_p`` is a core micro-cluster when:
     - ``strict_core_mc=True``: ``w_p >= min_weight`` (strict Cao et al. single-mc core), OR
@@ -187,22 +194,19 @@ def run_macro_clustering(
     weights = weights[active_indices]
     n_mc = len(potentials)
 
-    centers = np.vstack([mc.center for mc in potentials])
-    radii = np.array([mc.radius for mc in potentials], dtype=np.float64)
+    if normalize_centers:
+        centers = np.vstack([mc.unit_center for mc in potentials])
+    else:
+        centers = np.vstack([mc.center for mc in potentials])
     dist_matrix = _pairwise_distances(centers, metric=distance_metric)
 
     macro_eps = float(macro_epsilon_factor) * float(epsilon)
     min_weight = float(mu if macro_min_weight is None else macro_min_weight)
 
-    # Build density-reachability adjacency list:
-    # neighbors if dist(c_i, c_j) <= macro_eps OR spheres overlap (dist <= r_i + r_j)
+    # Build density-reachability adjacency list: dist(c_i, c_j) <= macro_eps
     neighbors: list[list[int]] = []
     for i in range(n_mc):
-        nbrs: list[int] = []
-        for j in range(n_mc):
-            reach_bound = max(macro_eps, float(radii[i] + radii[j]))
-            if dist_matrix[i, j] <= reach_bound:
-                nbrs.append(j)
+        nbrs = [j for j in range(n_mc) if dist_matrix[i, j] <= macro_eps]
         neighbors.append(nbrs)
 
     # Identify core p-micro-clusters

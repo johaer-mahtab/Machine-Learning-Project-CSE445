@@ -101,20 +101,20 @@ class DenStreamConfig:
         Whether to L2-normalize incoming embeddings before insertion (recommended ``True``).
     """
 
-    epsilon: float = 0.58
-    beta: float = 0.5
-    mu: float = 4.0
-    decay_lambda: float = 0.01
+    epsilon: float = 0.74
+    beta: float = 0.4
+    mu: float = 5.0
+    decay_lambda: float = 0.002
     dim: int = 384
     time_unit_seconds: float = 3600.0
-    init_points: int = 20
+    init_points: int = 40
     pruning_interval: Optional[float] = None
     o_mc_grace_period: Optional[float] = None
-    macro_epsilon_factor: float = 1.6
-    macro_min_weight: Optional[float] = None
+    macro_epsilon_factor: float = 1.32
+    macro_min_weight: Optional[float] = 4.0
     macro_min_p_clusters: int = 1
     strict_core_mc: bool = False
-    distance_metric: str = "euclidean"
+    distance_metric: str = "euclidean_l2_normalized"
     normalize_inputs: bool = True
 
     def __post_init__(self) -> None:
@@ -704,6 +704,7 @@ class DenStream:
             macro_min_weight=self.config.macro_min_weight,
             macro_min_p_clusters=self.config.macro_min_p_clusters,
             strict_core_mc=self.config.strict_core_mc,
+            normalize_centers=self.config.normalize_inputs,
             pass_id=pass_id,
         )
 
