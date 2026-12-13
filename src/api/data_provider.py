@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Protocol
@@ -350,22 +352,48 @@ class RepositoryDataProvider:
         self,
         repository: Any,
         evaluation_report_path: Optional[Path | str] = None,
+        availability_cache_ttl: float = 30.0,
     ) -> None:
         self._repo = repository
         self._eval_path = Path(evaluation_report_path) if evaluation_report_path else None
+        self._availability_cache_ttl = float(availability_cache_ttl)
+        self._avail_checked_at: float = 0.0
+        self._avail_cached: Optional[bool] = None
 
     def is_available(self) -> bool:
+        now = time.monotonic()
+        if (
+            self._avail_cached is not None
+            and (now - self._avail_checked_at) < self._availability_cache_ttl
+        ):
+            return self._avail_cached
+
+        available = False
         try:
             if hasattr(self._repo, "manager") and hasattr(self._repo.manager, "is_available"):
+                cfg = getattr(self._repo.manager, "config", None)
+                if cfg is not None and not getattr(cfg, "url", None):
+                    try:
+                        with socket.create_connection((cfg.host, int(cfg.port)), timeout=0.35):
+                            pass
+                    except OSError:
+                        self._avail_cached = False
+                        self._avail_checked_at = now
+                        return False
                 ok, _ = self._repo.manager.is_available()
-                return bool(ok)
-            if hasattr(self._repo, "ping"):
-                return bool(self._repo.ping())
-            _ = self.get_topics()
-            return True
+                available = bool(ok)
+            elif hasattr(self._repo, "ping"):
+                available = bool(self._repo.ping())
+            else:
+                _ = self.get_topics()
+                available = True
         except Exception as exc:
             logger.debug("Repository unavailable: %s", exc)
-            return False
+            available = False
+
+        self._avail_cached = available
+        self._avail_checked_at = now
+        return available
 
     def source_info(self) -> dict[str, Any]:
         connected = self.is_available()
