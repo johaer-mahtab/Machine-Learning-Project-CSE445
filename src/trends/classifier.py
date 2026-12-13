@@ -440,7 +440,6 @@ class TrendClassifier:
 
         established_prev_states = {
             TrendState.TRENDING,
-            TrendState.STABLE,
             TrendState.DECLINING,
             TrendState.DORMANT,
         }
@@ -460,8 +459,7 @@ class TrendClassifier:
                 non_collapsing = latest_count >= cfg.emerging_min_retention_ratio * prev_count
                 sustained_growth = (
                     indicators.latest_baseline_growth_rate >= cfg.emerging_min_growth_rate
-                    or indicators.latest_wow_growth_rate >= cfg.emerging_min_growth_rate
-                    or (latest_count >= prev_count and latest_count > counts[0])
+                    and latest_count > counts[0]
                 )
                 if non_collapsing and sustained_growth:
                     rules.extend(
@@ -559,10 +557,16 @@ class TrendClassifier:
                 prior_start = max(0, n - k - cfg.indicators.long_window)
                 prior_slice = counts[prior_start : n - k]
                 prior_mean = float(np.mean(prior_slice))
+                prior_raw_std = float(np.std(prior_slice, ddof=0))
+                prior_floor = float(cfg.indicators.zscore_min_std)
+                if cfg.indicators.use_poisson_std_floor:
+                    prior_floor = max(prior_floor, float(np.sqrt(max(prior_mean, 0.0))))
+                prior_eff_std = max(prior_raw_std, prior_floor)
                 recent_slice = counts[n - k :]
 
                 sustained_elevation = all(
-                    c > prior_mean and c >= cfg.min_window_posts for c in recent_slice
+                    c >= cfg.min_window_posts and c >= prior_mean + prior_eff_std
+                    for c in recent_slice
                 )
                 rolling_up = indicators.latest_short_avg > indicators.latest_long_avg
                 growth_met = (

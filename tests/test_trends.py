@@ -291,6 +291,14 @@ class TestFiveStateClassifier:
         assert res_react.is_newly_discovered is False
         assert "dormant_reactivation" in res_react.triggered_rules
 
+        # Chronological stepping also transitions newly discovered: STABLE (w0) -> EMERGING (w1+)
+        new_history = self.classifier.classify_chronological_history(brand_new)
+        assert new_history[0].state == TrendState.STABLE
+        assert new_history[1].state == TrendState.EMERGING
+        assert new_history[2].state == TrendState.EMERGING
+        assert new_history[2].is_newly_discovered is True
+        assert new_history[2].is_reactivated is False
+
         # Chronological stepping also preserves the Dormant -> Trending reactivation
         history = self.classifier.classify_chronological_history(reactivated)
         assert history[6].state == TrendState.DORMANT
