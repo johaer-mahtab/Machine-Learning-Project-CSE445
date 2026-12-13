@@ -52,23 +52,23 @@ class EmbeddingsConfig(BaseModel):
 
 
 class DenStreamConfig(BaseModel):
-    epsilon: float = 0.75
-    beta: float = 0.2
-    mu: float = 3.0
-    lambda_decay: float = 0.005
+    epsilon: float = 0.74
+    beta: float = 0.4
+    mu: float = 5.0
+    lambda_decay: float = 0.002
     time_unit: Literal["hours", "seconds", "days"] = "hours"
-    init_buffer_size: int = 50
+    init_buffer_size: int = 40
     pruning_interval: int = 50
     macro_cluster_interval: int = 100
-    macro_eps_multiplier: float = 1.5
-    macro_min_weight: float = 3.0
+    macro_eps_multiplier: float = 1.32
+    macro_min_weight: float = 4.0
     distance_metric: str = "euclidean_l2_normalized"
 
 
 class TrackingConfig(BaseModel):
-    continuation_threshold: float = 0.72
-    split_merge_threshold: float = 0.58
-    dormant_reactivation_threshold: float = 0.68
+    continuation_threshold: float = 0.70
+    split_merge_threshold: float = 0.55
+    dormant_reactivation_threshold: float = 0.65
     centroid_weight: float = 0.60
     keyword_weight: float = 0.15
     composition_weight: float = 0.15

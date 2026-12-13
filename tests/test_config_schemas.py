@@ -33,7 +33,14 @@ def test_load_default_config(monkeypatch):
     assert isinstance(cfg, AppConfig)
     assert cfg.embeddings.model_name == "sentence-transformers/all-MiniLM-L6-v2"
     assert cfg.embeddings.dimension == 384
-    assert cfg.denstream.epsilon > 0
+    assert cfg.denstream.epsilon == 0.74
+    assert cfg.denstream.beta == 0.4
+    assert cfg.denstream.mu == 5.0
+    assert cfg.denstream.beta * cfg.denstream.mu > 1.0
+    assert cfg.denstream.lambda_decay == 0.002
+    assert cfg.denstream.init_buffer_size == 40
+    assert cfg.denstream.macro_eps_multiplier == 1.32
+    assert cfg.denstream.macro_min_weight == 4.0
     assert cfg.database.password == "test_secret"
     assert "test_secret" in cfg.database.dsn
     assert cfg.labeling.llm.api_key == "sk-dummy"

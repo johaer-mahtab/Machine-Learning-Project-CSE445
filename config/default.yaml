@@ -26,22 +26,22 @@ embeddings:
   cache_path: "artifacts/posts_embeddings.npz"
 
 denstream:
-  epsilon: 0.75
-  beta: 0.2
-  mu: 3.0
-  lambda_decay: 0.005
+  epsilon: 0.74
+  beta: 0.4
+  mu: 5.0
+  lambda_decay: 0.002
   time_unit: "hours" # hours | seconds | days
-  init_buffer_size: 50
+  init_buffer_size: 40
   pruning_interval: 50
   macro_cluster_interval: 100
-  macro_eps_multiplier: 1.5
-  macro_min_weight: 3.0
+  macro_eps_multiplier: 1.32
+  macro_min_weight: 4.0
   distance_metric: "euclidean_l2_normalized"
 
 tracking:
-  continuation_threshold: 0.72
-  split_merge_threshold: 0.58
-  dormant_reactivation_threshold: 0.68
+  continuation_threshold: 0.70
+  split_merge_threshold: 0.55
+  dormant_reactivation_threshold: 0.65
   centroid_weight: 0.60
   keyword_weight: 0.15
   composition_weight: 0.15
