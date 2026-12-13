@@ -1,0 +1,679 @@
+"""Data provider abstractions backing the FastAPI endpoints and dashboard.
+
+Supports:
+1. PostgreSQL + pgvector repository (when configured and reachable).
+2. JSON pipeline snapshot (`artifacts/pipeline_output.json`) with automatic reload on update.
+3. In-memory snapshots for deterministic unit/API tests.
+
+Also loads optional evaluation metrics from `artifacts/evaluation_report.json`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional, Protocol
+
+from src.config import AppConfig
+from src.schemas import (
+    PersistentTopic,
+    TopicActivityWindow,
+    TopicEvolutionEvent,
+    TopicStatus,
+    TrendClassification,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _parse_dt(value: Any) -> Optional[datetime]:
+    """Parse an ISO-8601 string or datetime into a UTC-aware datetime."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        # Handle plain YYYY-MM-DD date filters cleanly
+        if len(raw) == 10 and raw[4] == "-" and raw[7] == "-":
+            dt = datetime.fromisoformat(raw + "T00:00:00+00:00")
+            return dt.astimezone(timezone.utc)
+        dt = datetime.fromisoformat(raw)
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    return None
+
+
+def _normalize_post_dict(raw: Any) -> dict[str, Any]:
+    """Normalize a post record (Pydantic model or dict) into a plain dict."""
+    if hasattr(raw, "model_dump"):
+        data = raw.model_dump(mode="json")
+    elif isinstance(raw, dict):
+        data = dict(raw)
+    else:
+        data = dict(getattr(raw, "__dict__", {}))
+
+    ts = _parse_dt(data.get("timestamp"))
+    meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+    return {
+        "post_id": str(data.get("post_id", "")),
+        "source_id": str(data.get("source_id", "")),
+        "platform": str(data.get("platform") or "reddit").lower(),
+        "raw_text": str(data.get("raw_text") or data.get("text") or ""),
+        "clean_text": str(data.get("clean_text") or data.get("raw_text") or data.get("text") or ""),
+        "timestamp": ts.isoformat() if ts is not None else None,
+        "_ts_dt": ts,
+        "persistent_topic_id": data.get("persistent_topic_id") or data.get("topic_id"),
+        "metadata": meta,
+    }
+
+
+def _load_json_file(path: Optional[Path]) -> Optional[dict[str, Any]]:
+    if path is None or not path.exists():
+        return None
+    try:
+        with path.open("r", encoding="utf-8") as fh:
+            loaded = json.load(fh)
+        if isinstance(loaded, dict):
+            return loaded
+    except Exception as exc:  # pragma: no cover - defensive IO guard
+        logger.warning("Failed to load JSON file %s: %s", path, exc)
+    return None
+
+
+class DataProvider(Protocol):
+    """Protocol implemented by PostgreSQL, JSON snapshot, and in-memory providers."""
+
+    def source_info(self) -> dict[str, Any]: ...
+
+    def get_topics(self) -> list[PersistentTopic]: ...
+
+    def get_topic(self, topic_id: str) -> Optional[PersistentTopic]: ...
+
+    def get_posts(
+        self,
+        topic_id: Optional[str] = None,
+        platform: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[dict[str, Any]]: ...
+
+    def get_activity_windows(
+        self,
+        topic_id: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[TopicActivityWindow]: ...
+
+    def get_trends(self) -> dict[str, TrendClassification]: ...
+
+    def get_evolution_events(
+        self,
+        topic_id: Optional[str] = None,
+    ) -> list[TopicEvolutionEvent]: ...
+
+    def get_evaluation_report(self) -> Optional[dict[str, Any]]: ...
+
+
+class InMemoryDataProvider:
+    """In-memory data provider ideal for FastAPI TestClient suites and unit demos."""
+
+    def __init__(
+        self,
+        topics: Optional[list[PersistentTopic | dict[str, Any]]] = None,
+        posts: Optional[list[dict[str, Any]]] = None,
+        activity_windows: Optional[list[TopicActivityWindow | dict[str, Any]]] = None,
+        trends: Optional[list[TrendClassification | dict[str, Any]] | dict[str, TrendClassification | dict[str, Any]]] = None,
+        evolution_events: Optional[list[TopicEvolutionEvent | dict[str, Any]]] = None,
+        evaluation_report: Optional[dict[str, Any]] = None,
+        source_name: str = "memory",
+    ) -> None:
+        self._source_name = source_name
+        self._topics: list[PersistentTopic] = [
+            t if isinstance(t, PersistentTopic) else PersistentTopic.model_validate(t)
+            for t in (topics or [])
+        ]
+        self._topics_by_id: dict[str, PersistentTopic] = {t.topic_id: t for t in self._topics}
+        self._posts: list[dict[str, Any]] = [_normalize_post_dict(p) for p in (posts or [])]
+        self._activity: list[TopicActivityWindow] = [
+            w if isinstance(w, TopicActivityWindow) else TopicActivityWindow.model_validate(w)
+            for w in (activity_windows or [])
+        ]
+        self._activity.sort(key=lambda w: (w.topic_id, w.time_window))
+
+        self._trends: dict[str, TrendClassification] = {}
+        if isinstance(trends, dict):
+            for tid, tc in trends.items():
+                obj = tc if isinstance(tc, TrendClassification) else TrendClassification.model_validate(tc)
+                self._trends[tid] = obj
+        elif isinstance(trends, list):
+            for tc in trends:
+                obj = tc if isinstance(tc, TrendClassification) else TrendClassification.model_validate(tc)
+                self._trends[obj.topic_id] = obj
+
+        self._evolution: list[TopicEvolutionEvent] = [
+            e if isinstance(e, TopicEvolutionEvent) else TopicEvolutionEvent.model_validate(e)
+            for e in (evolution_events or [])
+        ]
+        self._evolution.sort(key=lambda e: e.timestamp)
+        self._evaluation_report = evaluation_report
+
+    def source_info(self) -> dict[str, Any]:
+        return {
+            "source": self._source_name,
+            "database_connected": False,
+        }
+
+    def get_topics(self) -> list[PersistentTopic]:
+        return list(self._topics)
+
+    def get_topic(self, topic_id: str) -> Optional[PersistentTopic]:
+        return self._topics_by_id.get(topic_id)
+
+    def get_posts(
+        self,
+        topic_id: Optional[str] = None,
+        platform: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[dict[str, Any]]:
+        plat_norm = platform.strip().lower() if platform else None
+        results: list[dict[str, Any]] = []
+        for post in self._posts:
+            if topic_id is not None and post.get("persistent_topic_id") != topic_id:
+                continue
+            if plat_norm and post.get("platform", "").lower() != plat_norm:
+                continue
+            ts = post.get("_ts_dt")
+            if start_date is not None and ts is not None and ts < start_date:
+                continue
+            if end_date is not None and ts is not None and ts > end_date:
+                continue
+            results.append({k: v for k, v in post.items() if k != "_ts_dt"})
+        return results
+
+    def get_activity_windows(
+        self,
+        topic_id: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[TopicActivityWindow]:
+        out: list[TopicActivityWindow] = []
+        for w in self._activity:
+            if topic_id is not None and w.topic_id != topic_id:
+                continue
+            if start_date is not None and w.time_window < start_date:
+                continue
+            if end_date is not None and w.time_window > end_date:
+                continue
+            out.append(w)
+        return out
+
+    def get_trends(self) -> dict[str, TrendClassification]:
+        return dict(self._trends)
+
+    def get_evolution_events(
+        self,
+        topic_id: Optional[str] = None,
+    ) -> list[TopicEvolutionEvent]:
+        if topic_id is None:
+            return list(self._evolution)
+        return [
+            e
+            for e in self._evolution
+            if e.previous_topic_id == topic_id or e.current_topic_id == topic_id
+        ]
+
+    def get_evaluation_report(self) -> Optional[dict[str, Any]]:
+        return self._evaluation_report
+
+
+class JsonSnapshotDataProvider:
+    """Loads pipeline outputs from `artifacts/pipeline_output.json` with mtime caching."""
+
+    def __init__(
+        self,
+        snapshot_path: Path | str,
+        evaluation_report_path: Optional[Path | str] = None,
+    ) -> None:
+        self._snapshot_path = Path(snapshot_path)
+        self._eval_path = Path(evaluation_report_path) if evaluation_report_path else None
+        self._cached_mtime: Optional[float] = None
+        self._inner: InMemoryDataProvider = InMemoryDataProvider(source_name="empty")
+        self._reload_if_needed()
+
+    def _reload_if_needed(self) -> None:
+        if not self._snapshot_path.exists():
+            if self._cached_mtime is not None:
+                self._cached_mtime = None
+                self._inner = InMemoryDataProvider(source_name="empty")
+            return
+        try:
+            mtime = self._snapshot_path.stat().st_mtime
+        except OSError:
+            return
+        if self._cached_mtime == mtime:
+            return
+
+        payload = _load_json_file(self._snapshot_path)
+        if not payload:
+            return
+        eval_report = _load_json_file(self._eval_path)
+        self._inner = InMemoryDataProvider(
+            topics=payload.get("topics", []),
+            posts=payload.get("posts", []),
+            activity_windows=payload.get("activity_windows", []),
+            trends=payload.get("trends", []),
+            evolution_events=payload.get("evolution_events", []),
+            evaluation_report=eval_report,
+            source_name="json_snapshot",
+        )
+        self._cached_mtime = mtime
+
+    def source_info(self) -> dict[str, Any]:
+        self._reload_if_needed()
+        info = self._inner.source_info()
+        info["snapshot_path"] = str(self._snapshot_path)
+        info["snapshot_exists"] = self._snapshot_path.exists()
+        return info
+
+    def get_topics(self) -> list[PersistentTopic]:
+        self._reload_if_needed()
+        return self._inner.get_topics()
+
+    def get_topic(self, topic_id: str) -> Optional[PersistentTopic]:
+        self._reload_if_needed()
+        return self._inner.get_topic(topic_id)
+
+    def get_posts(
+        self,
+        topic_id: Optional[str] = None,
+        platform: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[dict[str, Any]]:
+        self._reload_if_needed()
+        return self._inner.get_posts(
+            topic_id=topic_id,
+            platform=platform,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+    def get_activity_windows(
+        self,
+        topic_id: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[TopicActivityWindow]:
+        self._reload_if_needed()
+        return self._inner.get_activity_windows(
+            topic_id=topic_id,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+    def get_trends(self) -> dict[str, TrendClassification]:
+        self._reload_if_needed()
+        return self._inner.get_trends()
+
+    def get_evolution_events(
+        self,
+        topic_id: Optional[str] = None,
+    ) -> list[TopicEvolutionEvent]:
+        self._reload_if_needed()
+        return self._inner.get_evolution_events(topic_id=topic_id)
+
+    def get_evaluation_report(self) -> Optional[dict[str, Any]]:
+        # Always check latest evaluation report file on disk if provided
+        if self._eval_path is not None:
+            loaded = _load_json_file(self._eval_path)
+            if loaded is not None:
+                return loaded
+        return self._inner.get_evaluation_report()
+
+
+class RepositoryDataProvider:
+    """Adapter around PostgreSQL `TopicRepository` (duck-typed for clean decoupling).
+
+    Reads topics, posts, activity windows, and evolution events directly from
+    PostgreSQL + pgvector, while enriching with trend metadata stored in
+    `topics.metadata['trend_classification']` or optional JSON snapshot fallback.
+    """
+
+    def __init__(
+        self,
+        repository: Any,
+        evaluation_report_path: Optional[Path | str] = None,
+    ) -> None:
+        self._repo = repository
+        self._eval_path = Path(evaluation_report_path) if evaluation_report_path else None
+
+    def is_available(self) -> bool:
+        try:
+            if hasattr(self._repo, "manager") and hasattr(self._repo.manager, "is_available"):
+                ok, _ = self._repo.manager.is_available()
+                return bool(ok)
+            if hasattr(self._repo, "ping"):
+                return bool(self._repo.ping())
+            _ = self.get_topics()
+            return True
+        except Exception as exc:
+            logger.debug("Repository unavailable: %s", exc)
+            return False
+
+    def source_info(self) -> dict[str, Any]:
+        connected = self.is_available()
+        is_pg = hasattr(self._repo, "manager")
+        return {
+            "source": ("postgres" if is_pg else "repository") if connected else "postgres_unavailable",
+            "database_connected": connected and is_pg,
+        }
+
+    def get_topics(self) -> list[PersistentTopic]:
+        if hasattr(self._repo, "list_topics"):
+            raw = self._repo.list_topics()
+        elif hasattr(self._repo, "get_topics"):
+            raw = self._repo.get_topics()
+        elif hasattr(self._repo, "load_topics"):
+            raw = self._repo.load_topics()
+        else:
+            return []
+        return [
+            t if isinstance(t, PersistentTopic) else PersistentTopic.model_validate(t)
+            for t in raw
+        ]
+
+    def get_topic(self, topic_id: str) -> Optional[PersistentTopic]:
+        if hasattr(self._repo, "get_topic"):
+            item = self._repo.get_topic(topic_id)
+            if item is None:
+                return None
+            return item if isinstance(item, PersistentTopic) else PersistentTopic.model_validate(item)
+        for t in self.get_topics():
+            if t.topic_id == topic_id:
+                return t
+        return None
+
+    def get_posts(
+        self,
+        topic_id: Optional[str] = None,
+        platform: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[dict[str, Any]]:
+        raw_posts: list[Any] = []
+        if hasattr(self._repo, "get_posts"):
+            try:
+                raw_posts = self._repo.get_posts(
+                    topic_id=topic_id,
+                    platform=platform,
+                    limit=10000,
+                )
+            except TypeError:
+                raw_posts = self._repo.get_posts()
+        elif topic_id is not None and hasattr(self._repo, "get_posts_by_topic"):
+            raw_posts = self._repo.get_posts_by_topic(topic_id)
+        elif hasattr(self._repo, "list_posts"):
+            raw_posts = self._repo.list_posts(topic_id=topic_id, platform=platform)
+        normalized = [_normalize_post_dict(p) for p in raw_posts]
+        plat_norm = platform.strip().lower() if platform else None
+        out: list[dict[str, Any]] = []
+        for post in normalized:
+            if topic_id is not None and post.get("persistent_topic_id") != topic_id:
+                continue
+            if plat_norm and post.get("platform", "").lower() != plat_norm:
+                continue
+            ts = post.get("_ts_dt")
+            if start_date is not None and ts is not None and ts < start_date:
+                continue
+            if end_date is not None and ts is not None and ts > end_date:
+                continue
+            out.append({k: v for k, v in post.items() if k != "_ts_dt"})
+        return out
+
+    def get_activity_windows(
+        self,
+        topic_id: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[TopicActivityWindow]:
+        raw: list[Any] = []
+        if hasattr(self._repo, "get_topic_activity"):
+            if topic_id is not None:
+                raw = self._repo.get_topic_activity(topic_id)
+            else:
+                for t in self.get_topics():
+                    raw.extend(self._repo.get_topic_activity(t.topic_id))
+        elif hasattr(self._repo, "list_topic_activity"):
+            raw = self._repo.list_topic_activity(topic_id=topic_id)
+        elif hasattr(self._repo, "get_activity_windows"):
+            raw = self._repo.get_activity_windows(topic_id=topic_id)
+
+        windows = [
+            w if isinstance(w, TopicActivityWindow) else TopicActivityWindow.model_validate(w)
+            for w in raw
+        ]
+        out: list[TopicActivityWindow] = []
+        for w in windows:
+            if topic_id is not None and w.topic_id != topic_id:
+                continue
+            if start_date is not None and w.time_window < start_date:
+                continue
+            if end_date is not None and w.time_window > end_date:
+                continue
+            out.append(w)
+        out.sort(key=lambda w: (w.topic_id, w.time_window))
+        return out
+
+    def get_trends(self) -> dict[str, TrendClassification]:
+        trends: dict[str, TrendClassification] = {}
+        for topic in self.get_topics():
+            tc_raw = topic.metadata.get("trend_classification") if isinstance(topic.metadata, dict) else None
+            if isinstance(tc_raw, TrendClassification):
+                trends[topic.topic_id] = tc_raw
+            elif isinstance(tc_raw, dict):
+                try:
+                    trends[topic.topic_id] = TrendClassification.model_validate(tc_raw)
+                except Exception:
+                    pass
+        return trends
+
+    def get_evolution_events(
+        self,
+        topic_id: Optional[str] = None,
+    ) -> list[TopicEvolutionEvent]:
+        raw: list[Any] = []
+        if hasattr(self._repo, "get_evolution_events"):
+            raw = self._repo.get_evolution_events(topic_id=topic_id)
+        elif hasattr(self._repo, "list_evolution_events"):
+            raw = self._repo.list_evolution_events(topic_id=topic_id)
+        events = [
+            e if isinstance(e, TopicEvolutionEvent) else TopicEvolutionEvent.model_validate(e)
+            for e in raw
+        ]
+        if topic_id is not None:
+            events = [
+                e
+                for e in events
+                if e.previous_topic_id == topic_id or e.current_topic_id == topic_id
+            ]
+        events.sort(key=lambda e: e.timestamp)
+        return events
+
+    def get_evaluation_report(self) -> Optional[dict[str, Any]]:
+        return _load_json_file(self._eval_path)
+
+
+class CompositeDataProvider:
+    """Uses PostgreSQL repository when live & populated; otherwise falls back to JSON snapshot."""
+
+    def __init__(
+        self,
+        primary: Optional[RepositoryDataProvider],
+        fallback: JsonSnapshotDataProvider,
+    ) -> None:
+        self._primary = primary
+        self._fallback = fallback
+
+    def _active(self) -> tuple[DataProvider, bool]:
+        if self._primary is not None:
+            try:
+                if self._primary.is_available():
+                    topics = self._primary.get_topics()
+                    if topics:
+                        return self._primary, True
+            except Exception as exc:
+                logger.debug("Falling back to JSON snapshot provider: %s", exc)
+        return self._fallback, False
+
+    def source_info(self) -> dict[str, Any]:
+        provider, using_db = self._active()
+        info = provider.source_info()
+        info["database_connected"] = using_db
+        return info
+
+    def get_topics(self) -> list[PersistentTopic]:
+        provider, _ = self._active()
+        return provider.get_topics()
+
+    def get_topic(self, topic_id: str) -> Optional[PersistentTopic]:
+        provider, _ = self._active()
+        return provider.get_topic(topic_id)
+
+    def get_posts(
+        self,
+        topic_id: Optional[str] = None,
+        platform: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[dict[str, Any]]:
+        provider, _ = self._active()
+        return provider.get_posts(
+            topic_id=topic_id,
+            platform=platform,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+    def get_activity_windows(
+        self,
+        topic_id: Optional[str] = None,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None,
+    ) -> list[TopicActivityWindow]:
+        provider, _ = self._active()
+        return provider.get_activity_windows(
+            topic_id=topic_id,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+    def get_trends(self) -> dict[str, TrendClassification]:
+        provider, _ = self._active()
+        trends = provider.get_trends()
+        if not trends and provider is self._primary:
+            return self._fallback.get_trends()
+        return trends
+
+    def get_evolution_events(
+        self,
+        topic_id: Optional[str] = None,
+    ) -> list[TopicEvolutionEvent]:
+        provider, _ = self._active()
+        return provider.get_evolution_events(topic_id=topic_id)
+
+    def get_evaluation_report(self) -> Optional[dict[str, Any]]:
+        report = self._fallback.get_evaluation_report()
+        if report is not None:
+            return report
+        if self._primary is not None:
+            return self._primary.get_evaluation_report()
+        return None
+
+
+def derive_trend_classification(
+    topic: PersistentTopic,
+    explicit_trend: Optional[TrendClassification],
+    activity_windows: list[TopicActivityWindow],
+) -> TrendClassification:
+    """Return explicit TrendClassification or synthesize one safely from topic + activity."""
+    if explicit_trend is not None:
+        return explicit_trend
+
+    meta = topic.metadata if isinstance(topic.metadata, dict) else {}
+    latest = activity_windows[-1] if activity_windows else None
+    is_reactivated = bool(meta.get("is_reactivated", False))
+    is_newly_discovered = bool(
+        meta.get(
+            "is_newly_discovered",
+            topic.current_status == TopicStatus.EMERGING and not is_reactivated,
+        )
+    )
+    return TrendClassification(
+        topic_id=topic.topic_id,
+        status=topic.current_status,
+        previous_status=meta.get("previous_status"),
+        evaluated_at=latest.time_window if latest else topic.last_seen,
+        window_size_hours=latest.window_size_hours if latest else 24.0,
+        post_count_window=latest.post_count if latest else topic.post_count,
+        total_post_count=topic.post_count,
+        rolling_average=latest.rolling_average if latest else 0.0,
+        baseline_average=latest.long_rolling_average if latest else 0.0,
+        growth_rate=latest.growth_rate if latest else 0.0,
+        z_score=latest.z_score if latest else 0.0,
+        change_point_detected=latest.change_point_detected if latest else False,
+        change_point_score=latest.change_point_score if latest else 0.0,
+        consecutive_active_windows=sum(1 for w in activity_windows if w.post_count > 0),
+        is_newly_discovered=is_newly_discovered,
+        is_reactivated=is_reactivated,
+        reason=str(meta.get("trend_reason") or "Derived from persisted topic status"),
+    )
+
+
+def create_data_provider(
+    config: AppConfig,
+    snapshot_path: Optional[Path | str] = None,
+    evaluation_report_path: Optional[Path | str] = None,
+    repository: Optional[Any] = None,
+) -> DataProvider:
+    """Create the default CompositeDataProvider from AppConfig + optional repository."""
+    artifacts_dir = Path(config.project.artifacts_dir)
+    resolved_snapshot = Path(snapshot_path) if snapshot_path else artifacts_dir / "pipeline_output.json"
+    resolved_eval = (
+        Path(evaluation_report_path)
+        if evaluation_report_path
+        else artifacts_dir / "evaluation_report.json"
+    )
+    fallback = JsonSnapshotDataProvider(
+        snapshot_path=resolved_snapshot,
+        evaluation_report_path=resolved_eval,
+    )
+
+    repo_provider: Optional[RepositoryDataProvider] = None
+    if repository is not None:
+        repo_provider = RepositoryDataProvider(
+            repository=repository,
+            evaluation_report_path=resolved_eval,
+        )
+    else:
+        # Attempt lazy optional connection to PostgreSQL repository if installed
+        try:
+            from src.db.connection import DatabaseManager
+            from src.db.repository import PostgresRepository
+
+            manager = DatabaseManager(config.database)
+            repo = PostgresRepository(manager)
+            repo_provider = RepositoryDataProvider(
+                repository=repo,
+                evaluation_report_path=resolved_eval,
+            )
+        except Exception as exc:
+            logger.debug("PostgreSQL repository not initialized at API startup: %s", exc)
+
+    return CompositeDataProvider(primary=repo_provider, fallback=fallback)
