@@ -3,20 +3,47 @@
 .env.*
 !.env.example
 
-# Python caches & build artifacts
+# Python caches, environments & packaging
 __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+.eggs/
 dist/
 build/
+.venv/
+venv/
+env/
+
+# Testing, linting & coverage
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.venv/
-venv/
+.coverage
+coverage.xml
+htmlcov/
 
-# OS / editor noise
+# Pipeline checkpoints, ML caches & local scratch
+artifacts/pipeline_checkpoint.json
+artifacts/*_checkpoint.json
+artifacts/*.tmp
+artifacts/*.bak
+cli-test/
+.cache/
+.huggingface/
+.ipynb_checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# IDE / editor & OS noise
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
+desktop.ini
 *.log
+*.pid

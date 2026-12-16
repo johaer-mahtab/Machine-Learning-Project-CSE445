@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Protocol
 
+import numpy as np
+
 from src.config import AppConfig
 from src.schemas import (
     PersistentTopic,
@@ -121,6 +123,14 @@ class DataProvider(Protocol):
 
     def get_evaluation_report(self) -> Optional[dict[str, Any]]: ...
 
+    def get_pipeline_metadata(self) -> dict[str, Any]: ...
+
+    def get_micro_clusters(self) -> dict[str, Any]: ...
+
+    def get_embeddings_data(self) -> Optional[dict[str, Any]]: ...
+
+    def get_topic_keywords_artifact(self) -> Optional[dict[str, Any]]: ...
+
 
 class InMemoryDataProvider:
     """In-memory data provider ideal for FastAPI TestClient suites and unit demos."""
@@ -134,6 +144,10 @@ class InMemoryDataProvider:
         evolution_events: Optional[list[TopicEvolutionEvent | dict[str, Any]]] = None,
         evaluation_report: Optional[dict[str, Any]] = None,
         source_name: str = "memory",
+        pipeline_metadata: Optional[dict[str, Any]] = None,
+        micro_clusters_data: Optional[dict[str, Any]] = None,
+        embeddings_data: Optional[dict[str, Any]] = None,
+        topic_keywords_data: Optional[dict[str, Any]] = None,
     ) -> None:
         self._source_name = source_name
         self._topics: list[PersistentTopic] = [
@@ -164,6 +178,14 @@ class InMemoryDataProvider:
         ]
         self._evolution.sort(key=lambda e: e.timestamp)
         self._evaluation_report = evaluation_report
+        self._pipeline_metadata: dict[str, Any] = dict(pipeline_metadata) if pipeline_metadata else {}
+        self._micro_clusters_data: Optional[dict[str, Any]] = (
+            dict(micro_clusters_data) if micro_clusters_data else None
+        )
+        self._embeddings_data: Optional[dict[str, Any]] = embeddings_data
+        self._topic_keywords_data: Optional[dict[str, Any]] = (
+            dict(topic_keywords_data) if topic_keywords_data else None
+        )
 
     def source_info(self) -> dict[str, Any]:
         return {
@@ -234,6 +256,29 @@ class InMemoryDataProvider:
     def get_evaluation_report(self) -> Optional[dict[str, Any]]:
         return self._evaluation_report
 
+    def get_pipeline_metadata(self) -> dict[str, Any]:
+        return dict(self._pipeline_metadata)
+
+    def get_micro_clusters(self) -> dict[str, Any]:
+        if self._micro_clusters_data is not None:
+            return dict(self._micro_clusters_data)
+        return {
+            "available": False,
+            "source": self._source_name,
+            "p_micro_clusters": [],
+            "o_micro_clusters": [],
+            "current_time": None,
+            "last_pruning_time": None,
+            "config": None,
+            "total_processed": None,
+        }
+
+    def get_embeddings_data(self) -> Optional[dict[str, Any]]:
+        return self._embeddings_data
+
+    def get_topic_keywords_artifact(self) -> Optional[dict[str, Any]]:
+        return self._topic_keywords_data
+
 
 class JsonSnapshotDataProvider:
     """Loads pipeline outputs from `artifacts/pipeline_output.json` with mtime caching."""
@@ -242,10 +287,38 @@ class JsonSnapshotDataProvider:
         self,
         snapshot_path: Path | str,
         evaluation_report_path: Optional[Path | str] = None,
+        checkpoint_path: Optional[Path | str] = None,
+        embeddings_path: Optional[Path | str] = None,
+        topic_keywords_path: Optional[Path | str] = None,
+        embed_summary_path: Optional[Path | str] = None,
+        calibration_report_path: Optional[Path | str] = None,
     ) -> None:
         self._snapshot_path = Path(snapshot_path)
+        base_dir = self._snapshot_path.parent
         self._eval_path = Path(evaluation_report_path) if evaluation_report_path else None
+        self._checkpoint_path = (
+            Path(checkpoint_path) if checkpoint_path else base_dir / "pipeline_checkpoint.json"
+        )
+        self._embeddings_path = (
+            Path(embeddings_path) if embeddings_path else base_dir / "posts_embeddings.npz"
+        )
+        self._keywords_path = (
+            Path(topic_keywords_path) if topic_keywords_path else base_dir / "topic_keywords.json"
+        )
+        self._embed_summary_path = (
+            Path(embed_summary_path) if embed_summary_path else base_dir / "embed_summary.json"
+        )
+        self._calibration_path = (
+            Path(calibration_report_path)
+            if calibration_report_path
+            else base_dir / "denstream_calibration_report.json"
+        )
+
         self._cached_mtime: Optional[float] = None
+        self._snapshot_meta: dict[str, Any] = {}
+        self._checkpoint_cache: tuple[Optional[float], Optional[dict[str, Any]]] = (None, None)
+        self._embeddings_cache: tuple[Optional[float], Optional[dict[str, Any]]] = (None, None)
+        self._keywords_cache: tuple[Optional[float], Optional[dict[str, Any]]] = (None, None)
         self._inner: InMemoryDataProvider = InMemoryDataProvider(source_name="empty")
         self._reload_if_needed()
 
@@ -253,6 +326,7 @@ class JsonSnapshotDataProvider:
         if not self._snapshot_path.exists():
             if self._cached_mtime is not None:
                 self._cached_mtime = None
+                self._snapshot_meta = {}
                 self._inner = InMemoryDataProvider(source_name="empty")
             return
         try:
@@ -266,6 +340,12 @@ class JsonSnapshotDataProvider:
         if not payload:
             return
         eval_report = _load_json_file(self._eval_path)
+        self._snapshot_meta = {
+            "generated_at": payload.get("generated_at"),
+            "started_at": payload.get("started_at"),
+            "database_backend": payload.get("database_backend"),
+            "denstream_stats": payload.get("denstream_stats"),
+        }
         self._inner = InMemoryDataProvider(
             topics=payload.get("topics", []),
             posts=payload.get("posts", []),
@@ -276,6 +356,20 @@ class JsonSnapshotDataProvider:
             source_name="json_snapshot",
         )
         self._cached_mtime = mtime
+
+    def _load_checkpoint_cached(self) -> Optional[dict[str, Any]]:
+        if not self._checkpoint_path.exists():
+            self._checkpoint_cache = (None, None)
+            return None
+        try:
+            mtime = self._checkpoint_path.stat().st_mtime
+        except OSError:
+            return None
+        if self._checkpoint_cache[0] == mtime and self._checkpoint_cache[1] is not None:
+            return self._checkpoint_cache[1]
+        loaded = _load_json_file(self._checkpoint_path)
+        self._checkpoint_cache = (mtime, loaded)
+        return loaded
 
     def source_info(self) -> dict[str, Any]:
         self._reload_if_needed()
@@ -338,6 +432,108 @@ class JsonSnapshotDataProvider:
             if loaded is not None:
                 return loaded
         return self._inner.get_evaluation_report()
+
+    def get_pipeline_metadata(self) -> dict[str, Any]:
+        self._reload_if_needed()
+        cp = self._load_checkpoint_cached()
+        embed_summary = _load_json_file(self._embed_summary_path)
+        cal_report = _load_json_file(self._calibration_path)
+        tracker_state = cp.get("tracker_state") if isinstance(cp, dict) else None
+        return {
+            "generated_at": self._snapshot_meta.get("generated_at"),
+            "started_at": self._snapshot_meta.get("started_at"),
+            "database_backend": self._snapshot_meta.get("database_backend"),
+            "denstream_stats": self._snapshot_meta.get("denstream_stats"),
+            "embed_summary": embed_summary,
+            "calibration_report": cal_report,
+            "checkpoint_available": cp is not None,
+            "checkpoint_saved_at": cp.get("saved_at") if isinstance(cp, dict) else None,
+            "tracker_pass_count": tracker_state.get("pass_count") if isinstance(tracker_state, dict) else None,
+            "tracker_config": tracker_state.get("config") if isinstance(tracker_state, dict) else None,
+        }
+
+    def get_micro_clusters(self) -> dict[str, Any]:
+        cp = self._load_checkpoint_cached()
+        ds_state = cp.get("denstream_state") if isinstance(cp, dict) else None
+        if not isinstance(ds_state, dict):
+            return {
+                "available": False,
+                "source": "checkpoint_missing",
+                "p_micro_clusters": [],
+                "o_micro_clusters": [],
+                "current_time": None,
+                "last_pruning_time": None,
+                "config": None,
+                "total_processed": None,
+            }
+        return {
+            "available": True,
+            "source": "pipeline_checkpoint",
+            "p_micro_clusters": list(ds_state.get("p_micro_clusters") or []),
+            "o_micro_clusters": list(ds_state.get("o_micro_clusters") or []),
+            "current_time": ds_state.get("current_time"),
+            "last_pruning_time": ds_state.get("last_pruning_time"),
+            "config": ds_state.get("config"),
+            "total_processed": ds_state.get("total_processed"),
+            "macro_pass_seq": ds_state.get("macro_pass_seq"),
+        }
+
+    def get_embeddings_data(self) -> Optional[dict[str, Any]]:
+        if not self._embeddings_path.exists():
+            self._embeddings_cache = (None, None)
+            return None
+        try:
+            mtime = self._embeddings_path.stat().st_mtime
+        except OSError:
+            return None
+        if self._embeddings_cache[0] == mtime and self._embeddings_cache[1] is not None:
+            return self._embeddings_cache[1]
+
+        try:
+            with np.load(self._embeddings_path, allow_pickle=True) as npz:
+                post_ids = [str(x) for x in npz["post_ids"].tolist()] if "post_ids" in npz.files else []
+                embeddings = (
+                    np.asarray(npz["embeddings"], dtype=np.float32)
+                    if "embeddings" in npz.files
+                    else np.empty((0, 0), dtype=np.float32)
+                )
+                timestamps = (
+                    [str(x) for x in npz["timestamps"].tolist()]
+                    if "timestamps" in npz.files
+                    else []
+                )
+                subreddits = (
+                    [str(x) for x in npz["subreddits"].tolist()]
+                    if "subreddits" in npz.files
+                    else []
+                )
+            data = {
+                "post_ids": post_ids,
+                "embeddings": embeddings,
+                "timestamps": timestamps,
+                "subreddits": subreddits,
+                "path": str(self._embeddings_path),
+                "mtime": mtime,
+            }
+            self._embeddings_cache = (mtime, data)
+            return data
+        except Exception as exc:
+            logger.warning("Failed loading embeddings from %s: %s", self._embeddings_path, exc)
+            return None
+
+    def get_topic_keywords_artifact(self) -> Optional[dict[str, Any]]:
+        if not self._keywords_path.exists():
+            self._keywords_cache = (None, None)
+            return None
+        try:
+            mtime = self._keywords_path.stat().st_mtime
+        except OSError:
+            return None
+        if self._keywords_cache[0] == mtime and self._keywords_cache[1] is not None:
+            return self._keywords_cache[1]
+        loaded = _load_json_file(self._keywords_path)
+        self._keywords_cache = (mtime, loaded)
+        return loaded
 
 
 class RepositoryDataProvider:
@@ -537,6 +733,133 @@ class RepositoryDataProvider:
     def get_evaluation_report(self) -> Optional[dict[str, Any]]:
         return _load_json_file(self._eval_path)
 
+    def get_pipeline_metadata(self) -> dict[str, Any]:
+        meta: dict[str, Any] = {
+            "generated_at": None,
+            "started_at": None,
+            "database_backend": "postgres",
+            "denstream_stats": None,
+            "embed_summary": None,
+            "calibration_report": None,
+            "checkpoint_available": False,
+            "checkpoint_saved_at": None,
+            "tracker_pass_count": None,
+            "tracker_config": None,
+        }
+        try:
+            if hasattr(self._repo, "load_state"):
+                wm = self._repo.load_state("pipeline_watermark")
+                tr = self._repo.load_state("tracker_state")
+                ds = self._repo.load_state("denstream_state")
+                if wm or tr or ds:
+                    meta["checkpoint_available"] = True
+                if isinstance(wm, dict):
+                    meta["checkpoint_saved_at"] = wm.get("saved_at")
+                if isinstance(tr, dict):
+                    meta["tracker_pass_count"] = tr.get("pass_count")
+                    meta["tracker_config"] = tr.get("config")
+                if isinstance(ds, dict):
+                    meta["denstream_stats"] = {
+                        "initialized": ds.get("initialized"),
+                        "total_processed": ds.get("total_processed"),
+                        "num_p_micro_clusters": len(ds.get("p_micro_clusters") or []),
+                        "num_o_micro_clusters": len(ds.get("o_micro_clusters") or []),
+                        "current_time": ds.get("current_time"),
+                        "last_pruning_time": ds.get("last_pruning_time"),
+                        "macro_passes": ds.get("macro_pass_seq"),
+                    }
+        except Exception as exc:
+            logger.debug("Repository pipeline metadata lookup failed: %s", exc)
+        return meta
+
+    def get_micro_clusters(self) -> dict[str, Any]:
+        try:
+            if hasattr(self._repo, "load_state"):
+                ds = self._repo.load_state("denstream_state")
+                if isinstance(ds, dict) and (ds.get("p_micro_clusters") or ds.get("o_micro_clusters")):
+                    return {
+                        "available": True,
+                        "source": "repository_state",
+                        "p_micro_clusters": list(ds.get("p_micro_clusters") or []),
+                        "o_micro_clusters": list(ds.get("o_micro_clusters") or []),
+                        "current_time": ds.get("current_time"),
+                        "last_pruning_time": ds.get("last_pruning_time"),
+                        "config": ds.get("config"),
+                        "total_processed": ds.get("total_processed"),
+                        "macro_pass_seq": ds.get("macro_pass_seq"),
+                    }
+            if hasattr(self._repo, "load_micro_clusters"):
+                mcs = self._repo.load_micro_clusters()
+                if mcs:
+                    p_list = []
+                    o_list = []
+                    for mc in mcs:
+                        item = {
+                            "mc_id": mc.micro_cluster_id,
+                            "mc_type": mc.micro_cluster_type.value
+                            if hasattr(mc.micro_cluster_type, "value")
+                            else str(mc.micro_cluster_type),
+                            "dim": len(mc.center or mc.cf1),
+                            "weight": float(mc.weight),
+                            "center": list(mc.center),
+                            "radius": float(mc.radius),
+                            "creation_time": mc.creation_time.timestamp() / 3600.0,
+                            "last_updated": mc.last_updated.timestamp() / 3600.0,
+                            "post_ids": list(mc.post_ids),
+                            "point_count": len(mc.post_ids),
+                            "associated_topic_id": mc.associated_topic_id,
+                            "decay_lambda": mc.metadata.get("decay_lambda"),
+                            "time_unit_seconds": 3600.0,
+                        }
+                        if item["mc_type"] == "potential":
+                            p_list.append(item)
+                        else:
+                            o_list.append(item)
+                    return {
+                        "available": True,
+                        "source": "repository_table",
+                        "p_micro_clusters": p_list,
+                        "o_micro_clusters": o_list,
+                        "current_time": None,
+                        "last_pruning_time": None,
+                        "config": None,
+                        "total_processed": None,
+                    }
+        except Exception as exc:
+            logger.debug("Repository micro-cluster lookup failed: %s", exc)
+        return {
+            "available": False,
+            "source": "repository_empty",
+            "p_micro_clusters": [],
+            "o_micro_clusters": [],
+            "current_time": None,
+            "last_pruning_time": None,
+            "config": None,
+            "total_processed": None,
+        }
+
+    def get_embeddings_data(self) -> Optional[dict[str, Any]]:
+        try:
+            posts = self.get_posts()
+            valid = [p for p in posts if p.get("embedding")]
+            if not valid:
+                return None
+            return {
+                "post_ids": [str(p["post_id"]) for p in valid],
+                "embeddings": np.asarray([p["embedding"] for p in valid], dtype=np.float32),
+                "timestamps": [str(p.get("timestamp") or "") for p in valid],
+                "subreddits": [
+                    str((p.get("metadata") or {}).get("subreddit", "")) for p in valid
+                ],
+                "path": "database",
+                "mtime": 0.0,
+            }
+        except Exception:
+            return None
+
+    def get_topic_keywords_artifact(self) -> Optional[dict[str, Any]]:
+        return None
+
 
 class CompositeDataProvider:
     """Uses PostgreSQL repository when live & populated; otherwise falls back to JSON snapshot."""
@@ -624,6 +947,44 @@ class CompositeDataProvider:
             return self._primary.get_evaluation_report()
         return None
 
+    def get_pipeline_metadata(self) -> dict[str, Any]:
+        fb_meta = self._fallback.get_pipeline_metadata()
+        provider, using_db = self._active()
+        if using_db:
+            db_meta = provider.get_pipeline_metadata()
+            merged = dict(fb_meta)
+            for k, v in db_meta.items():
+                if v is not None and v is not False:
+                    merged[k] = v
+            return merged
+        return fb_meta
+
+    def get_micro_clusters(self) -> dict[str, Any]:
+        provider, using_db = self._active()
+        if using_db:
+            mc = provider.get_micro_clusters()
+            if mc.get("available"):
+                return mc
+        return self._fallback.get_micro_clusters()
+
+    def get_embeddings_data(self) -> Optional[dict[str, Any]]:
+        fb_emb = self._fallback.get_embeddings_data()
+        if fb_emb is not None:
+            return fb_emb
+        provider, using_db = self._active()
+        if using_db:
+            return provider.get_embeddings_data()
+        return None
+
+    def get_topic_keywords_artifact(self) -> Optional[dict[str, Any]]:
+        fb_kw = self._fallback.get_topic_keywords_artifact()
+        if fb_kw is not None:
+            return fb_kw
+        provider, using_db = self._active()
+        if using_db:
+            return provider.get_topic_keywords_artifact()
+        return None
+
 
 def derive_trend_classification(
     topic: PersistentTopic,
@@ -681,6 +1042,11 @@ def create_data_provider(
     fallback = JsonSnapshotDataProvider(
         snapshot_path=resolved_snapshot,
         evaluation_report_path=resolved_eval,
+        checkpoint_path=artifacts_dir / "pipeline_checkpoint.json",
+        embeddings_path=Path(config.embeddings.cache_path),
+        topic_keywords_path=artifacts_dir / "topic_keywords.json",
+        embed_summary_path=artifacts_dir / "embed_summary.json",
+        calibration_report_path=artifacts_dir / "denstream_calibration_report.json",
     )
 
     repo_provider: Optional[RepositoryDataProvider] = None

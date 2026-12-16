@@ -26,6 +26,7 @@ class DatabaseManager:
             self.config.dsn,
             autocommit=autocommit,
             row_factory=dict_row,
+            connect_timeout=2,
         )
 
     @contextmanager

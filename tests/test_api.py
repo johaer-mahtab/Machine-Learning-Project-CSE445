@@ -591,29 +591,33 @@ def test_dashboard_html_and_static_serving(client: TestClient) -> None:
     html_resp = client.get("/")
     assert html_resp.status_code == 200
     assert "text/html" in html_resp.headers["content-type"]
+    assert "no-store" in html_resp.headers.get("cache-control", "")
     html = html_resp.text
-    assert "Topic &amp; Trend Explorer" in html
-    assert "Explore Topics" in html
-    assert "Trend Pulse" in html
-    assert "Topic Journey" in html
-    assert "Research &amp; Model Insights" in html
-    assert "Technical Details" in html
-    assert "New &amp; Rising" in html
-    assert "Back Again" in html
+    assert "PulseStream" in html
+    assert "Topics" in html
+    assert "Trends" in html
+    assert "Technical" in html
+    assert "/static/js/api.js" in html
+    assert "/static/js/charts.js" in html
+    assert "/static/js/topics.js" in html
+    assert "/static/js/trends.js" in html
+    assert "/static/js/technical.js" in html
     assert "/static/app.js" in html
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
-    assert "badge-newly_discovered_emerging" in css_resp.text
-    assert "badge-reactivated_trending" in css_resp.text
-    assert '[data-theme="dark"]' in css_resp.text
+    assert "status-emerging" in css_resp.text
+    assert "pipeline-flow" in css_resp.text
 
-    js_resp = client.get("/static/app.js")
-    assert js_resp.status_code == 200
-    assert "/api/topics" in js_resp.text
-    assert "/api/trends" in js_resp.text
-    assert "/api/evolution" in js_resp.text
-    assert "renderMiniSparkline" in js_resp.text
+    api_js = client.get("/static/js/api.js")
+    assert api_js.status_code == 200
+    assert "/api/topics" in api_js.text
+    assert "/api/trends" in api_js.text
+    assert "/api/technical/pipeline" in api_js.text
+
+    app_js = client.get("/static/app.js")
+    assert app_js.status_code == 200
+    assert "no-store" in app_js.headers.get("cache-control", "")
 
 
 def test_json_snapshot_provider_loading(tmp_path: Path) -> None:
@@ -678,5 +682,435 @@ def test_repository_data_provider_with_db_repository() -> None:
     assert tc.get("/api/trends").json()["counts"]["newly_discovered_emerging"] == 1
     assert tc.get("/api/trends").json()["counts"]["reactivated_trending"] == 1
     assert tc.get("/api/evolution").json()["summary"]["total_edges"] == 3
+
+
+def test_topic_enrichments_and_overall_activity(client: TestClient) -> None:
+    # /api/topics includes activity_sparkline, current_window_volume, growth_rate
+    topics_body = client.get("/api/topics").json()
+    space_topic = next(t for t in topics_body["topics"] if t["topic_id"] == "topic_space_emerging")
+    assert len(space_topic["activity_sparkline"]) == 3
+    assert space_topic["current_window_volume"] == 9
+    assert space_topic["growth_rate"] == 1.25
+
+    # /api/topics/{id} includes related_topics
+    detail_body = client.get("/api/topics/topic_space_emerging").json()
+    assert len(detail_body["related_topics"]) == 4
+    assert detail_body["related_topics"][0]["topic_id"] != "topic_space_emerging"
+    assert "cosine_similarity" in detail_body["related_topics"][0]
+
+    # /api/activity/overall default & filtered
+    act_all = client.get("/api/activity/overall")
+    assert act_all.status_code == 200
+    act_body = act_all.json()
+    assert act_body["total_posts"] == 7
+    assert act_body["granularity"] == "day"
+    assert len(act_body["buckets"]) >= 1
+    assert act_body["dataset_min_timestamp"] is not None
+    assert act_body["dataset_max_timestamp"] is not None
+
+    act_hour = client.get(
+        "/api/activity/overall",
+        params={"start_date": "2026-10-20", "end_date": "2026-10-21", "platform": "reddit"},
+    )
+    assert act_hour.status_code == 200
+    assert act_hour.json()["granularity"] == "hour"
+    assert act_hour.json()["total_posts"] == 3
+
+
+def test_technical_endpoints_with_and_without_artifacts() -> None:
+    import numpy as np
+
+    base = _build_sample_provider()
+    rng = np.random.default_rng(42)
+    emb_mat = rng.normal(size=(7, 384)).astype(np.float32)
+    emb_mat /= np.linalg.norm(emb_mat, axis=1, keepdims=True)
+    posts = base.get_posts()
+
+    rich_provider = InMemoryDataProvider(
+        topics=base.get_topics(),
+        posts=posts,
+        activity_windows=base.get_activity_windows(),
+        trends=base.get_trends(),
+        evolution_events=base.get_evolution_events(),
+        evaluation_report=base.get_evaluation_report(),
+        pipeline_metadata={
+            "generated_at": "2026-10-21T12:00:00+00:00",
+            "started_at": "2026-10-21T11:59:00+00:00",
+            "database_backend": "in_memory",
+            "denstream_stats": {"macro_passes": 2, "total_processed": 7},
+            "checkpoint_available": True,
+        },
+        micro_clusters_data={
+            "available": True,
+            "source": "memory_test",
+            "current_time": 497960.0,
+            "last_pruning_time": 497950.0,
+            "config": {"epsilon": 0.74, "beta": 0.4, "mu": 5.0, "decay_lambda": 0.002},
+            "p_micro_clusters": [
+                {
+                    "mc_id": "mc_1",
+                    "mc_type": "potential",
+                    "weight": 4.2,
+                    "radius": 0.51,
+                    "creation_time": 497900.0,
+                    "last_updated": 497955.0,
+                    "center": [0.1] * 384,
+                    "post_ids": ["reddit:101", "youtube:102"],
+                    "point_count": 2,
+                    "decay_lambda": 0.002,
+                    "time_unit_seconds": 3600.0,
+                }
+            ],
+            "o_micro_clusters": [
+                {
+                    "mc_id": "mc_o1",
+                    "mc_type": "outlier",
+                    "weight": 1.1,
+                    "radius": 0.2,
+                    "creation_time": 497950.0,
+                    "last_updated": 497958.0,
+                    "center": [0.2] * 384,
+                    "post_ids": ["x:501"],
+                    "point_count": 1,
+                    "decay_lambda": 0.002,
+                    "time_unit_seconds": 3600.0,
+                }
+            ],
+        },
+        embeddings_data={
+            "post_ids": [p["source_id"] for p in posts],
+            "embeddings": emb_mat,
+            "timestamps": [p["timestamp"] for p in posts],
+            "subreddits": ["space", "", "gaming", "", "movies", "science", ""],
+            "path": "memory",
+            "mtime": 1.0,
+        },
+    )
+
+    tc = TestClient(create_app(data_provider=rich_provider))
+
+    # 1. Pipeline
+    pipe = tc.get("/api/technical/pipeline")
+    assert pipe.status_code == 200
+    stages = pipe.json()["stages"]
+    assert len(stages) == 8
+    assert [s["name"] for s in stages] == [
+        "Data Collection",
+        "Preprocessing",
+        "Sentence Embeddings",
+        "DenStream",
+        "Topic Identification",
+        "Topic Identity Tracking",
+        "Temporal Analysis",
+        "Trend Classification",
+    ]
+
+    # 2. Clustering
+    clust = tc.get("/api/technical/clustering")
+    assert clust.status_code == 200
+    cb = clust.json()
+    assert cb["available"] is True
+    assert cb["stats"]["potential_micro_clusters"] == 1
+    assert cb["stats"]["outlier_micro_clusters"] == 1
+    assert cb["micro_clusters"][0]["associated_topic_id"] == "topic_space_emerging"
+    assert cb["micro_clusters"][0]["decayed_weight"] <= cb["micro_clusters"][0]["weight"]
+
+    # 3. Embeddings (PCA and t-SNE)
+    pca_res = tc.get("/api/technical/embeddings", params={"method": "pca"})
+    assert pca_res.status_code == 200
+    pb = pca_res.json()
+    assert pb["available"] is True
+    assert pb["total_points"] == 7
+    assert pb["assigned_points"] == 7
+    assert len(pb["centroids"]) == 5
+    assert len(pb["explained_variance_ratio"]) == 2
+
+    tsne_res = tc.get("/api/technical/embeddings", params={"method": "tsne"})
+    assert tsne_res.status_code == 200
+    assert tsne_res.json()["available"] is True
+
+    # 4. Topic Identification
+    ident = tc.get("/api/technical/topic-identification", params={"topic_id": "topic_space_emerging"})
+    assert ident.status_code == 200
+    ib = ident.json()["topics"][0]
+    assert ib["cluster_info"]["micro_cluster_ids"] == ["mc_1"]
+    assert ib["centroid_summary"]["dimension"] == 384
+    assert ib["validation"]["per_topic_confidence_computed"] is False
+
+    # 5. Config (secrets masked)
+    cfg_res = tc.get("/api/technical/config")
+    assert cfg_res.status_code == 200
+    cfg_body = cfg_res.json()
+    assert cfg_body["read_only"] is True
+    assert "denstream" in cfg_body["sections"]
+    assert "api_key" not in json.dumps(cfg_body["sections"]["labeling"]).replace("api_key_configured", "")
+
+    # Unavailable state when embeddings & micro-clusters are absent
+    empty_tc = TestClient(create_app(data_provider=base))
+    assert empty_tc.get("/api/technical/clustering").json()["available"] is False
+    assert empty_tc.get("/api/technical/embeddings").json()["available"] is False
+
+
+def test_topic_posts_endpoint(client: TestClient) -> None:
+    # Default listing (timestamp desc)
+    resp = client.get("/api/topics/topic_space_emerging/posts")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["topic_id"] == "topic_space_emerging"
+    assert body["topic_name"] == "Starship Orbital Refueling Breakthrough"
+    assert body["total"] == 2
+    assert body["total_unfiltered"] == 2
+    assert body["page"] == 1
+    assert body["page_size"] == 20
+    assert body["total_pages"] == 1
+    assert set(body["available_platforms"]) == {"reddit", "youtube"}
+    assert body["posts"][0]["post_id"] == "youtube:102"  # Oct 21 > Oct 20
+    assert body["posts"][0]["engagement"] == 310
+    assert body["posts"][0]["is_representative"] is True
+    assert body["posts"][1]["subreddit"] == "space"
+
+    # Pagination
+    p1 = client.get("/api/topics/topic_space_emerging/posts", params={"page": 1, "page_size": 1})
+    assert p1.status_code == 200
+    assert p1.json()["total"] == 2
+    assert p1.json()["total_pages"] == 2
+    assert len(p1.json()["posts"]) == 1
+    assert p1.json()["posts"][0]["post_id"] == "youtube:102"
+
+    p2 = client.get("/api/topics/topic_space_emerging/posts", params={"page": 2, "page_size": 1})
+    assert p2.status_code == 200
+    assert len(p2.json()["posts"]) == 1
+    assert p2.json()["posts"][0]["post_id"] == "reddit:101"
+
+    # Search q across text, subreddit, source_id
+    q_sub = client.get("/api/topics/topic_space_emerging/posts", params={"q": "space"})
+    assert q_sub.status_code == 200
+    assert q_sub.json()["total"] == 1
+    assert q_sub.json()["total_unfiltered"] == 2
+    assert q_sub.json()["posts"][0]["post_id"] == "reddit:101"
+
+    q_src = client.get("/api/topics/topic_space_emerging/posts", params={"q": "102"})
+    assert q_src.status_code == 200
+    assert q_src.json()["total"] == 1
+    assert q_src.json()["posts"][0]["post_id"] == "youtube:102"
+
+    # Platform filter
+    plat = client.get("/api/topics/topic_space_emerging/posts", params={"platform": "youtube"})
+    assert plat.status_code == 200
+    assert plat.json()["total"] == 1
+    assert plat.json()["posts"][0]["platform"] == "youtube"
+
+    # Sort by engagement desc and asc
+    eng_desc = client.get(
+        "/api/topics/topic_space_emerging/posts",
+        params={"sort_by": "engagement", "order": "desc"},
+    )
+    assert eng_desc.status_code == 200
+    assert [p["engagement"] for p in eng_desc.json()["posts"]] == [540, 310]
+
+    eng_asc = client.get(
+        "/api/topics/topic_space_emerging/posts",
+        params={"sort_by": "engagement", "order": "asc"},
+    )
+    assert eng_asc.status_code == 200
+    assert [p["engagement"] for p in eng_asc.json()["posts"]] == [310, 540]
+
+    # 404 on missing topic & 422 on invalid sort_by
+    assert client.get("/api/topics/missing_topic/posts").status_code == 404
+    assert (
+        client.get("/api/topics/topic_space_emerging/posts", params={"sort_by": "invalid"}).status_code
+        == 422
+    )
+
+
+def test_trend_detail_and_explanation_endpoint(client: TestClient) -> None:
+    resp = client.get("/api/trends/topic_space_emerging")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["topic_id"] == "topic_space_emerging"
+    assert body["status"] == "emerging"
+    assert body["topic_name"] == "Starship Orbital Refueling Breakthrough"
+    assert body["dataset_min_timestamp"] is not None
+    assert body["dataset_max_timestamp"] is not None
+    assert set(body["available_platforms"]) == {"reddit", "x", "youtube"}
+    assert len(body["activity_series"]) == 3
+    assert len(body["related_topics"]) == 4
+    assert len(body["evolution_lineage"]["incoming"]) == 1
+
+    exp = body["explanation"]
+    assert exp["confidence_computed"] is False
+    assert (
+        exp["evidence_basis"]
+        == "Deterministic rule-based statistical classifier (no probabilistic confidence score computed)."
+    )
+    assert exp["classification_definition"]
+    assert exp["classification_since"] == "2026-10-18T12:00:00+00:00"
+    assert exp["raw_reason"]
+    assert "2026-10-18" in exp["summary"]
+
+    ev = exp["evidence"]
+    assert ev["current_window_volume"] == 9
+    assert ev["previous_window_volume"] == 6
+    assert ev["total_post_count"] == 18
+    assert ev["period_window_count"] == 1
+    assert ev["recent_period_volume"] == 9
+    assert ev["previous_period_volume"] == 6
+    assert ev["growth_rate"] == 1.25
+    assert ev["wow_growth_rate"] == round((9 - 6) / (6 + 1.0), 4)
+    assert ev["latest_arrival_rate"] == 0.375
+    assert ev["avg_active_arrival_rate"] == 0.25
+    assert ev["rolling_average"] == 6.0
+    assert ev["baseline_average"] == 2.0
+    assert ev["z_score"] == 2.3
+    assert ev["current_status_duration_windows"] == 3
+    assert ev["total_windows_observed"] == 3
+    assert ev["last_active_window"] == "2026-10-20T12:00:00+00:00"
+
+    ann_types = [a["type"] for a in exp["annotations"]]
+    assert "first_detected" in ann_types
+    assert "peak" in ann_types
+    assert "change_point" in ann_types
+
+    ws = body["window_summary"]
+    assert ws["window_count"] == 3
+    assert ws["total_posts_in_range"] == 18
+    assert ws["avg_posts_per_window"] == 6.0
+    assert ws["latest_window_posts"] == 9
+    assert ws["prior_window_posts"] == 6
+    assert ws["period_change_pct"] == 50.0
+
+    # Date-filtered trend detail
+    filtered = client.get(
+        "/api/trends/topic_space_emerging",
+        params={"start_date": "2026-10-19", "end_date": "2026-10-20"},
+    )
+    assert filtered.status_code == 200
+    f_body = filtered.json()
+    assert len(f_body["activity_series"]) == 2
+    assert f_body["window_summary"]["window_count"] == 2
+    assert f_body["window_summary"]["total_posts_in_range"] == 15
+
+    # 404 on missing topic
+    assert client.get("/api/trends/nonexistent_topic").status_code == 404
+
+
+def test_trends_enrichment_and_time_filtering(client: TestClient) -> None:
+    resp = client.get(
+        "/api/trends",
+        params={"start_date": "2026-10-19", "end_date": "2026-10-22"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total_topics"] == 4  # dormant topic ended Oct 9
+    assert body["dataset_min_timestamp"] is not None
+    assert body["dataset_max_timestamp"] is not None
+    assert set(body["available_platforms"]) == {"reddit", "x", "youtube"}
+
+    em = body["groups"]["emerging"][0]
+    assert len(em["activity_series"]) == 2
+    assert em["window_summary"]["window_count"] == 2
+    assert em["window_summary"]["total_posts_in_range"] == 15
+    assert em["explanation"]["confidence_computed"] is False
+    assert em["explanation"]["evidence"]["total_windows_observed"] == 3
+
+    # /api/topics and /api/topics/{id} enrichments
+    topics_body = client.get("/api/topics").json()
+    space_item = next(t for t in topics_body["topics"] if t["topic_id"] == "topic_space_emerging")
+    assert space_item["latest_arrival_rate"] == 0.375
+    assert space_item["trailing_inactive_windows"] == 0
+
+    detail_body = client.get("/api/topics/topic_space_emerging").json()
+    assert detail_body["total_assigned_posts"] == 2
+    assert detail_body["trend_explanation"]["confidence_computed"] is False
+
+
+def test_trend_explainer_rule_mapping_and_status_changes() -> None:
+    from src.api.trend_explainer import build_trend_explanation, compute_window_range_summary
+
+    vec = [1.0] + [0.0] * 383
+    topic = PersistentTopic(
+        topic_id="t_demo",
+        topic_name="Demo Topic",
+        representative_embedding=vec,
+        first_seen=_utc(1),
+        last_seen=_utc(4),
+        current_status=TopicStatus.DECLINING,
+        post_count=20,
+    )
+    trend = TrendClassification(
+        topic_id="t_demo",
+        status=TopicStatus.DECLINING,
+        previous_status=TopicStatus.STABLE,
+        evaluated_at=_utc(4),
+        post_count_window=1,
+        total_post_count=20,
+        rolling_average=1.5,
+        baseline_average=6.0,
+        growth_rate=-0.75,
+        z_score=-1.9,
+        change_point_detected=True,
+        change_point_score=3.2,
+        consecutive_active_windows=2,
+        reason="Sustained drop below baseline.",
+        metadata={
+            "triggered_rules": ["sustained_drop_below_baseline", "downward_change_point"],
+            "cusum_pos": 0.1,
+            "cusum_neg": 3.2,
+            "window_shift_score": -2.7,
+            "trailing_inactive_windows": 0,
+        },
+    )
+    windows = [
+        TopicActivityWindow(
+            topic_id="t_demo",
+            time_window=_utc(1),
+            post_count=7,
+            arrival_rate=0.29,
+            trend_status=TopicStatus.STABLE,
+        ),
+        TopicActivityWindow(
+            topic_id="t_demo",
+            time_window=_utc(2),
+            post_count=8,
+            arrival_rate=0.33,
+            trend_status=TopicStatus.STABLE,
+        ),
+        TopicActivityWindow(
+            topic_id="t_demo",
+            time_window=_utc(3),
+            post_count=2,
+            arrival_rate=0.08,
+            change_point_detected=True,
+            change_point_score=3.0,
+            trend_status=TopicStatus.DECLINING,
+        ),
+        TopicActivityWindow(
+            topic_id="t_demo",
+            time_window=_utc(4),
+            post_count=1,
+            arrival_rate=0.04,
+            trend_status=TopicStatus.DECLINING,
+        ),
+    ]
+
+    exp = build_trend_explanation(topic, trend, windows)
+    assert exp["classification_since"] == _utc(3).isoformat()
+    assert exp["evidence"]["current_status_duration_windows"] == 2
+    assert exp["evidence"]["cusum_neg"] == 3.2
+    assert exp["evidence"]["window_shift_score"] == -2.7
+    assert [r["code"] for r in exp["triggered_rules"]] == [
+        "sustained_drop_below_baseline",
+        "downward_change_point",
+    ]
+    assert exp["triggered_rules"][0]["label"] == "Sustained Drop Below Prior Baseline"
+    status_changes = [a for a in exp["annotations"] if a["type"] == "status_change"]
+    assert len(status_changes) == 1
+    assert status_changes[0]["time_window"] == _utc(3).isoformat()
+
+    empty_ws = compute_window_range_summary([])
+    assert empty_ws["window_count"] == 0
+    assert empty_ws["period_change_pct"] is None
+
+
 
 
