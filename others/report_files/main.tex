@@ -155,12 +155,12 @@ For persistence, we consolidate relational metadata and vector storage inside a 
 \section{Design Choices and Methodology}
 
 \subsection{SBERT Embeddings and Unit-Sphere Geometry}
-Every post text is mapped by \texttt{all-MiniLM-L6-v2}~\cite{reimers2019sbert} to an embedding and normalized to unit Euclidean length, $\|\mathbf{u}\|_2 = \|\mathbf{v}\|_2 = 1$. Normalizing onto the unit hypersphere $S^{383}$ is essential because it binds Euclidean distance directly to cosine similarity:
+Short social posts rarely share enough identical keywords for lexical matching alone, so we encode each post with \texttt{all-MiniLM-L6-v2}~\cite{reimers2019sbert} and normalize its 384-dimensional embedding to unit length ($\|\mathbf{u}\|_2 = \|\mathbf{v}\|_2 = 1$). This normalization bridges a practical gap between semantic representation and stream clustering: paraphrase matching relies on cosine similarity, whereas DenStream maintains additive Euclidean cluster summaries. On unit-length vectors, Euclidean chordal distance maps monotonically to cosine similarity:
 \begin{equation}
-    \|\mathbf{u} - \mathbf{v}\|_2 = \sqrt{\|\mathbf{u}\|_2^2 + \|\mathbf{v}\|_2^2 - 2\mathbf{u}^\top\mathbf{v}} = \sqrt{2\bigl(1 - \cos(\mathbf{u}, \mathbf{v})\bigr)} \in [0, 2],
+    \|\mathbf{u} - \mathbf{v}\|_2 = \sqrt{2\bigl(1 - \cos(\mathbf{u}, \mathbf{v})\bigr)},
     \label{eq:chordal}
 \end{equation}
-where $\mathbf{u}, \mathbf{v} \in \mathbb{R}^{384}$ are unit post vectors and $\cos(\mathbf{u},\mathbf{v}) = \mathbf{u}^\top\mathbf{v}$. Because $\|\mathbf{u}-\mathbf{v}\|_2$ decreases monotonically as $\cos(\mathbf{u},\mathbf{v})$ increases, DenStream can maintain standard additive Euclidean Cluster Features while actually partitioning posts by semantic angle.
+so smaller Euclidean distance always means higher semantic similarity. As a result, DenStream can use fast additive Euclidean summaries while still grouping posts by meaning.
 
 Empirical inspection of \texttt{posts\_embeddings.npz} in Fig.~\ref{fig2:geom}(a) confirms that same-subreddit post pairs exhibit $4.0\times$ higher average cosine similarity ($0.1354$, median $0.1282$) than cross-subreddit pairs ($0.0336$, median $0.0265$). A 2D cosine t-SNE projection (Fig.~\ref{fig2:geom}(b)) shows distinct community groupings alongside natural semantic bridges (such as science-fiction films near space discussions).
 
@@ -172,42 +172,22 @@ Empirical inspection of \texttt{posts\_embeddings.npz} in Fig.~\ref{fig2:geom}(a
 \end{figure*}
 
 \subsection{Incremental DenStream and Preventing 384-D Collapse}
-Our clustering engine (\texttt{src/clustering/}) implements DenStream~\cite{cao2006denstream} in \texttt{float64} precision. To process an unbounded stream in constant memory and forget stale threads naturally across real wall-clock gaps, each micro-cluster $m$ stores three exponentially decayed summary statistics evaluated at current stream time $t$ (measured in UTC hours, not arrival index):
-\begin{align}
-    w(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)}, \qquad
-    \mathbf{CF}^1(t) = \sum_{i \in m} 2^{-\lambda (t - t_i)} \mathbf{x}_i, \\
-    CF^2(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)} \|\mathbf{x}_i\|_2^2,
-\end{align}
-where $\mathbf{x}_i \in \mathbb{R}^{384}$ is post $i$'s unit vector, $t_i$ is its UTC timestamp in hours, and $\lambda > 0$ ($\text{h}^{-1}$) is the decay rate. Because these three quantities are linear in the exponential weights, advancing from time $t_{\text{prev}}$ to $t$ requires only multiplying $w$, $\mathbf{CF}^1$, and $CF^2$ by $2^{-\lambda(t - t_{\text{prev}})}$ and adding the new post---yielding $O(1)$ per-post updates without storing or rescanning past post vectors. Using UTC hours ensures that quiet nights or multi-day lulls decay topics consistently regardless of posting rate.
+Our clustering engine (\texttt{src/clustering/}) adapts DenStream~\cite{cao2006denstream} in \texttt{float64} precision to solve two requirements of a live social feed: processing posts in constant memory without storing past vectors, and fading inactive discussions across real wall-clock gaps. Each micro-cluster compresses its assigned posts into three exponentially decayed running totals---effective weight $w$, weighted vector sum $\mathbf{CF}^1$, and squared-norm sum $CF^2$. Whenever elapsed UTC time $\Delta t$ (measured in real hours rather than post count) passes before a new post arrives, all three totals are scaled by $2^{-\lambda \Delta t}$ and incremented with the incoming post. Because these summaries are additive, every post updates a micro-cluster in $O(1)$ time and memory without rescanning history, while quiet nights or multi-day lulls decay older discussions naturally regardless of posting speed.
 
-From these summaries, the micro-cluster center is $\mathbf{c} = \mathbf{CF}^1 / w$, and its root-mean-square radius measures internal semantic spread. Since every normalized post satisfies $\|\mathbf{x}_i\|_2^2 = 1$, the weighted average squared norm simplifies exactly to $CF^2 / w = 1$, reducing the radius formula to:
+From these running totals, the micro-cluster center is simply $\mathbf{c} = \mathbf{CF}^1 / w$. Because every normalized post has unit length ($\|\mathbf{x}_i\|_2^2 = 1$), the weighted average squared norm reduces to $CF^2 / w = 1$, simplifying the micro-cluster's internal semantic spread (radius $r$) to:
 \begin{equation}
-    r = \sqrt{\max\!\left(0,\; \frac{CF^2}{w} - \|\mathbf{c}\|_2^2\right)}
-      = \sqrt{\max\!\left(0,\; 1 - \|\mathbf{c}\|_2^2\right)} \in [0, 1].
+    r = \sqrt{\max\!\left(0,\; 1 - \|\mathbf{c}\|_2^2\right)}.
     \label{eq:radius}
 \end{equation}
-The $\max(0, \cdot)$ clamp is a deliberate numerical guard: on single-post micro-clusters, \texttt{float32}-to-\texttt{float64} rounding can leave $1 - \|\mathbf{c}\|_2^2 \approx -10^{-7}$, which would produce \texttt{NaN} inside the square root and corrupt radius checks.
+The $\max(0, \cdot)$ clamp acts as a practical safeguard: on single-post micro-clusters, \texttt{float32}-to-\texttt{float64} conversion rounding can push $1 - \|\mathbf{c}\|_2^2$ slightly negative ($\approx -10^{-7}$), which would otherwise produce \texttt{NaN} inside the square root and break distance checks.
 
 \paragraph{Online Maintenance and Pruning.}
-After initializing radius-bounded ($r \le \varepsilon$) micro-clusters on the first $N_{\text{init}} = 40$ chronological posts, each incoming post $\mathbf{p}$ at time $t$ tries to merge into the nearest \emph{potential} micro-cluster ($p$-MC, weight $w \ge \beta\mu$) if the updated radius stays within $r' \le \varepsilon$. If none fits, $\mathbf{p}$ tries the nearest \emph{outlier} micro-cluster ($o$-MC, $w < \beta\mu$), promoting it to $\mathcal{P}$ once $w' \ge \beta\mu$; otherwise $\mathbf{p}$ initializes a new $o$-MC in $\mathcal{O}$.
+After initializing radius-bounded ($r \le \varepsilon$) micro-clusters on the first $N_{\text{init}} = 40$ chronological posts, DenStream routes each arriving post through a two-tier buffer that separates confirmed topics from sparse chatter. An incoming post $\mathbf{p}$ first tries to merge into the nearest \emph{potential} micro-cluster ($p$-MC, weight $w \ge \beta\mu$) if the updated radius stays within $\varepsilon$. If none fits, $\mathbf{p}$ tries the nearest \emph{outlier} micro-cluster ($o$-MC, $w < \beta\mu$), promoting it to $\mathcal{P}$ once its weight reaches $\beta\mu$; otherwise $\mathbf{p}$ starts a new $o$-MC in $\mathcal{O}$.
 
-We enforce $\beta\mu > 1.0$ (specifically $\beta\mu = 0.4 \times 5.0 = 2.0$) so that a single isolated post ($w=1$) can never immediately promote itself into a potential topic; at least two nearby posts must corroborate it before decay. Every $T_p = \lceil \frac{1}{\lambda}\log_2(\frac{\beta\mu}{\beta\mu - 1}) \rceil$ hours ($T_p = 500.0\text{ h}$ at $\lambda = 0.002\text{ h}^{-1}$, corresponding to a half-life of $1/\lambda = 500\text{ h} \approx 20.8\text{ days}$), pruning removes any $p$-MC whose decayed weight fell below $\beta\mu$. Meanwhile, an $o$-MC created at time $t_0$ is pruned at time $t_c$ if its weight drops below the lower-bound growth threshold $\xi(t_c, t_0)$:
-\begin{equation}
-    \xi(t_c, t_0) = \frac{2^{-\lambda (t_c - t_0 + T_p)} - 1}{2^{-\lambda T_p} - 1},
-    \label{eq:xi}
-\end{equation}
-where $t_c - t_0$ is the $o$-MC's age. Intuitively, $\xi(t_c, t_0)$ grows smoothly from $0$ toward $1$: it grants newly created $o$-MCs a fair grace period to attract a second post, while clearing abandoned noise once it fails to keep pace with decay.
+Crucially, we set $\beta\mu = 0.4 \times 5.0 = 2.0 > 1.0$ so an isolated post ($w = 1$) can never promote itself into a topic; at least two semantically close posts must corroborate it before decay. Every $T_p = 500\text{ h}$ (at $\lambda = 0.002\text{ h}^{-1}$, corresponding to a half-life of $\approx 20.8\text{ days}$), periodic pruning drops any $p$-MC whose decayed weight has fallen below $\beta\mu$. Meanwhile, $o$-MCs are evaluated against DenStream's age-adjusted growth threshold~\cite{cao2006denstream}, giving newly created outlier clusters a short grace period to attract a second post before clearing abandoned noise.
 
 \paragraph{Why 384-D Center Shrinkage Collapses Topics---and Our Fix.}
-Every $100$ posts, offline weighted DBSCAN macro-clustering groups $p$-MCs (never $o$-MCs) into topic-level macro-clusters. Here a subtle high-dimensional pathology arises. Rearranging Eq.~\eqref{eq:radius} shows that any micro-cluster with non-zero radius $r > 0$ has a shrunk center norm:
-\begin{equation}
-    \|\mathbf{c}\|_2 = \sqrt{1 - r^2} < 1.
-\end{equation}
-In 384 dimensions, posts inside a topic spread across many near-orthogonal semantic directions, so their average vector $\mathbf{c}$ pulls sharply inward toward the origin. Consider two completely unrelated, orthogonal micro-clusters ($\mathbf{c}_1^\top \mathbf{c}_2 = 0$) each with radius $r = 0.72$. Their center norms shrink to $\|\mathbf{c}_1\|_2 = \|\mathbf{c}_2\|_2 = \sqrt{1 - 0.72^2} \approx 0.694$. On the unit sphere, orthogonal topics are separated by chordal distance $\sqrt{2} \approx 1.414$; yet their shrunk raw centers sit at Euclidean distance
-\begin{equation}
-    \|\mathbf{c}_1 - \mathbf{c}_2\|_2 = \sqrt{\|\mathbf{c}_1\|_2^2 + \|\mathbf{c}_2\|_2^2} = \sqrt{2(1 - 0.72^2)} \approx 0.981.
-\end{equation}
-Because macro-clustering uses $\varepsilon_{\text{macro}} = \alpha_{\text{macro}}\varepsilon$ (e.g., $1.32 \times 0.74 = 0.977$), shrunk centers of orthogonal topics fall right on the reachability boundary, letting DBSCAN chain completely unrelated themes into one degenerate mega-cluster. Projecting every $p$-MC center back onto the unit sphere ($\hat{\mathbf{c}}_k = \mathbf{c}_k / \|\mathbf{c}_k\|_2$) immediately before weighted DBSCAN (neighborhood radius $\alpha_{\text{macro}}\varepsilon$, weight $\ge w_{\min}$) restores true unit-sphere chordal distances via Eq.~\eqref{eq:chordal} ($\sqrt{2} \approx 1.414$ for orthogonal topics) and keeps topics cleanly separated. Algorithm~\ref{alg:denstream} summarizes the complete loop.
+Every $100$ posts, offline weighted DBSCAN groups $p$-MCs (never $o$-MCs) into topic-level macro-clusters. In 384 dimensions, however, averaging unit vectors inside a micro-cluster introduces a subtle geometric failure mode. By Eq.~\eqref{eq:radius}, any micro-cluster with radius $r > 0$ has a shrunk center norm $\|\mathbf{c}\|_2 = \sqrt{1 - r^2} < 1$: because posts spread across many near-orthogonal semantic directions, their average vector pulls sharply inward toward the origin. At $r = 0.72$, for instance, center length shrinks from $1.0$ down to $\approx 0.69$. When centers pull inward, even two completely unrelated orthogonal topics move closer in raw Euclidean space---dropping from their true unit-sphere distance of $\sqrt{2} \approx 1.41$ down to $\approx 0.98$, right at our macro-clustering reachability boundary ($\varepsilon_{\text{macro}} = \alpha_{\text{macro}}\varepsilon = 1.32 \times 0.74 = 0.977$). Without correction, DBSCAN chains distinct discussions into a single mega-cluster. Projecting every $p$-MC center back onto the unit sphere ($\hat{\mathbf{c}}_k = \mathbf{c}_k / \|\mathbf{c}_k\|_2$) immediately before weighted DBSCAN (neighborhood radius $\alpha_{\text{macro}}\varepsilon$, minimum weight $w_{\min}$) restores true semantic separation via Eq.~\eqref{eq:chordal} and keeps topics cleanly apart. Algorithm~\ref{alg:denstream} summarizes the complete streaming loop.
 
 \begin{algorithm}[t]
 \caption{Incremental DenStream with Unit-Center Macro-Clustering}
@@ -216,14 +196,14 @@ Because macro-clustering uses $\varepsilon_{\text{macro}} = \alpha_{\text{macro}
 \begin{algorithmic}[1]
 \Require Chronological stream $\{(\mathbf{x}_i, t_i)\}$, $\varepsilon$, $\beta$, $\mu$, $\lambda$, $\alpha_{\text{macro}}$, $w_{\min}$
 \State Initialize $\mathcal{P}, \mathcal{O}$ ($r \le \varepsilon$) from the first $N_{\text{init}}$ posts
-\State $T_p \leftarrow \lceil \frac{1}{\lambda}\log_2(\frac{\beta\mu}{\beta\mu - 1})\rceil$ \Comment{Pruning interval ($\beta\mu > 1$)}
+\State Set pruning interval $T_p$ from $\lambda, \beta, \mu$ (with $\beta\mu > 1$)
 \For{each incoming normalized post $(\mathbf{p}, t)$}
     \State Find nearest $m_p \in \mathcal{P}$
-    \If{$m_p \neq \emptyset$ \textbf{and} $r(m_p \cup \{\mathbf{p}\}, t) \le \varepsilon$}
+    \If{$m_p \neq \emptyset$ \textbf{and} updated radius $\le \varepsilon$}
         \State Merge $\mathbf{p}$ into $m_p$
     \Else
         \State Find nearest $m_o \in \mathcal{O}$
-        \If{$m_o \neq \emptyset$ \textbf{and} $r(m_o \cup \{\mathbf{p}\}, t) \le \varepsilon$}
+        \If{$m_o \neq \emptyset$ \textbf{and} updated radius $\le \varepsilon$}
             \State Merge $\mathbf{p}$ into $m_o$
             \If{$w(m_o, t) \ge \beta\mu$} promote $m_o$ from $\mathcal{O}$ to $\mathcal{P}$ \EndIf
         \Else
@@ -231,67 +211,53 @@ Because macro-clustering uses $\varepsilon_{\text{macro}} = \alpha_{\text{macro}
         \EndIf
     \EndIf
     \If{$t - t_{\text{prune}} \ge T_p$}
-        \State Drop $p \in \mathcal{P}$ ($w < \beta\mu$) and $o \in \mathcal{O}$ ($w < \xi(t, t_0)$)
+        \State Prune faded $p$-MCs ($w < \beta\mu$) and stale $o$-MCs
         \State $t_{\text{prune}} \leftarrow t$
     \EndIf
     \If{macro-clustering interval reached}
         \State Normalize $p$-MC centers: $\hat{\mathbf{c}}_k \leftarrow \mathbf{c}_k / \|\mathbf{c}_k\|_2$
-        \State Run weighted DBSCAN($\mathcal{P}, \{\hat{\mathbf{c}}_k\}, \alpha_{\text{macro}}\varepsilon, w_{\min}$) $\rightarrow \{\mathcal{M}_j\}$
+        \State Run weighted DBSCAN on normalized centers ($\alpha_{\text{macro}}\varepsilon, w_{\min}$) $\rightarrow \{\mathcal{M}_j\}$
     \EndIf
 \EndFor
 \end{algorithmic}
 \end{algorithm}
 
 \subsection{Persistent Topic Tracking and Lineage}
-Because offline DBSCAN regenerates macro-cluster IDs on every pass, \texttt{TopicTracker} (\texttt{src/tracking/}) aligns each new macro-cluster $M_j$ to existing persistent topics $T_i$ via four complementary signals:
+Because offline DBSCAN regenerates temporary macro-cluster IDs on every pass, tracking how a discussion evolves over weeks requires a persistent identity layer. \texttt{TopicTracker} (\texttt{src/tracking/}) aligns each new macro-cluster $M_j$ to existing persistent topics $T_i$ using four complementary signals:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Centroid Cosine:} $s_{\text{cos}} = \max\bigl(0, \cos(\mathbf{e}_{T_i}, \mathbf{c}_{M_j})\bigr)$, measuring semantic alignment between the topic's representative vector $\mathbf{e}_{T_i}$ and macro-cluster center $\mathbf{c}_{M_j}$.
-    \item \textbf{Keyword Overlap:} $s_{\text{kw}} = 0.60\,J_{\text{phrase}} + 0.40\,J_{\text{token}}$, blending phrase-level and token-level Jaccard similarity when labels exist.
-    \item \textbf{Composition Overlap:} $s_{\text{comp}} = \max\bigl(B(P_{T_i}, P_{M_j}),\, B(C_{T_i}, C_{M_j})\bigr)$ over shared post IDs $P$ and $p$-MC IDs $C$, where $B(A,B) = 0.5\,J(A,B) + 0.5\,O(A,B)$ averages Jaccard $J(A,B) = |A \cap B|/|A \cup B|$ with Overlap $O(A,B) = |A \cap B|/\min(|A|,|B|)$. Blending in $O(A,B)$ is crucial for tracking asymmetric splits and merges, where a smaller branch sits wholly inside a larger topic.
-    \item \textbf{Time Continuity:} $s_{\text{time}} = \exp(-\Delta t_{\text{gap}} / \tau_{\max})$ with $\tau_{\max} = 168.0\text{ h}$ (7 days), favoring recent continuations over stale coincidences.
+    \item \textbf{Semantic Alignment (60\%):} Cosine similarity between the topic's representative embedding and the new cluster center, tracking core meaning even as phrasing shifts.
+    \item \textbf{Keyword Overlap (15\%):} Blends phrase-level ($60\%$) and word-level ($40\%$) overlap once labels exist, anchoring matches in shared entities and terms.
+    \item \textbf{Shared Membership (15\%):} Averages Jaccard similarity with subset-containment overlap over shared post IDs and $p$-MC IDs. Including subset containment ensures that a smaller split branch sitting inside a larger parent topic still registers a strong lineage link.
+    \item \textbf{Temporal Continuity (10\%):} Smoothly favors recent continuations across a 7-day decay window over stale coincidences.
 \end{enumerate}
 
-For active topics ($\Delta t_{\text{gap}} < 72\text{ h}$), signals combine via an available-signal weighted average:
-\begin{equation}
-    S(T_i, M_j) = \frac{\sum_{k \in \mathcal{A}} w_k s_k}{\sum_{k \in \mathcal{A}} w_k},
-    \label{eq:composite}
-\end{equation}
-using nominal weights $(0.60, 0.15, 0.15, 0.10)$ for centroid, keyword, composition, and temporal signals, re-scaled automatically over $\mathcal{A}$ when keywords are not yet generated. For dormant topics ($\Delta t_{\text{gap}} \ge 72\text{ h}$ or status \texttt{dormant}), a reactivation score $S_{\text{react}}$ drops the time-gap and zero-overlap penalties so a returning discussion reclaims its original ID whenever $S_{\text{react}} \ge 0.65$ and $s_{\text{cos}} \ge 0.35$. Links above $\theta_{\text{sm}} = 0.55$ classify into \texttt{continuation} ($\ge 0.70$, updating the centroid via normalized exponential moving average $\mathbf{e}_{T} \leftarrow \text{norm}(0.65\,\mathbf{e}_{T} + 0.35\,\mathbf{c}_{M})$), \texttt{split}, or \texttt{merge}; unmatched clusters with $\ge 3$ posts initialize new persistent topics.
+For active topics (inactive $< 72\text{ h}$), these signals combine into an overall match score $S$ via an available-signal weighted average that automatically re-scales weights before keywords are generated. For dormant topics ($\ge 72\text{ h}$ inactive or marked \texttt{dormant}), the reactivation score drops the recency and zero-overlap penalties so a returning discussion can reclaim its original ID whenever $S \ge 0.65$ and centroid cosine $\ge 0.35$. Links above $0.55$ classify into \texttt{continuation} ($\ge 0.70$, updating the topic's representative vector smoothly via a 65/35 normalized exponential moving average), \texttt{split}, or \texttt{merge}, while unmatched clusters with $\ge 3$ posts initialize new persistent topics.
 
 \subsection{Topic-Scoped KeyBERT and Selective LLM Labeling}
-To produce grounded labels without external API dependence on every update, we run KeyBERT strictly on the posts assigned to each topic (removing English stopwords and Reddit boilerplate such as ``upvote'', ``thread'', and ``tldr''). Candidate 1--3 word phrases are ranked with Maximal Marginal Relevance (MMR) to select top $n=8$ keywords at diversity $\lambda_{\text{div}} = 0.5$:
-\begin{equation}
-    \text{MMR}(k) = (1 - \lambda_{\text{div}})\cos(\mathbf{e}_k, \mathbf{c}_T) - \lambda_{\text{div}} \max_{k' \in \mathcal{S}} \cos(\mathbf{e}_k, \mathbf{e}_{k'}),
-    \label{eq:mmr}
-\end{equation}
-where $\mathbf{e}_k$ is candidate phrase $k$'s embedding, $\mathbf{c}_T$ is the topic centroid, and $\mathcal{S}$ is the already-selected keyword set. The first term rewards topical relevance; the second penalizes near-duplicate phrasing. We also select the 5 posts closest to $\mathbf{c}_T$ as representative examples. An LLM labeler (supporting OpenAI-compatible, Gemini, Ollama, and deterministic KeyBERT fallback) caches titles and regenerates \emph{only} on new topics, splits/merges adding $\ge 5$ posts, centroid cosine drift $> 0.18$, or keyword turnover $> 0.50$, while rejecting generic names like ``General News''.
+To produce readable, grounded labels without paying external LLM latency or API cost on every pass, we run KeyBERT strictly on the posts assigned to each topic (removing English stopwords and Reddit boilerplate such as ``upvote'', ``thread'', and ``tldr''). Candidate 1--3 word phrases are ranked with Maximal Marginal Relevance (MMR) at diversity $\lambda_{\text{div}} = 0.5$ to pick the top $n=8$ keywords: MMR balances closeness to the topic center against similarity to already-selected phrases so labels stay informative without repeating near-duplicate wording. We also select the 5 posts closest to the topic center as representative examples. An LLM labeler (supporting OpenAI-compatible, Gemini, Ollama, and deterministic KeyBERT fallback) caches titles and regenerates \emph{only} on new topics, splits/merges adding $\ge 5$ posts, centroid cosine drift $> 0.18$, or keyword turnover $> 0.50$, while rejecting generic names like ``General News''.
 
 \subsection{Independent Causal Trend Detection}
-Our trend module (\texttt{src/trends/}) inspects \emph{only} persistent topic IDs and post timestamps---never DenStream micro-clusters or $o$-MCs. Posts are aggregated into fixed UTC windows (24 h in the main pipeline; 6 h in fine-grained diagnostics), and four strictly causal indicators (computed using only windows $\le t$) evaluate each window $t$:
+Our trend module (\texttt{src/trends/}) inspects \emph{only} persistent topic IDs and post timestamps---never DenStream micro-clusters or $o$-MCs---so clustering noise cannot leak into trend alerts. Posts are bucketed into fixed UTC windows (24 h in the main pipeline; 6 h in fine-grained diagnostics), and four strictly causal indicators (computed using only prior and current windows) score each window $t$:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Rolling Averages:} Short-term mean $\bar{c}_t^{(s)}$ ($s=3$) against long-term baseline $\bar{c}_t^{(l)}$ ($l=7$ in the 24-h pipeline; $l=12$ in benchmark checks).
-    \item \textbf{Smoothed Growth Rates:} Window-over-window $g_t^{\text{wow}} = (c_t - c_{t-1}) / (c_{t-1} + \delta)$ and baseline growth $g_t^{\text{base}} = (\bar{c}_t^{\text{rec}} - \bar{c}_t^{\text{prior}}) / (\bar{c}_t^{\text{prior}} + \delta)$, where pseudocount $\delta = 1.0$ prevents division-by-zero blowups when counts move from $0$ to $1$.
-    \item \textbf{Poisson-Floored $Z$-Score:} Over strictly prior history $\mathcal{H}_t = \{c_{\max(0,t-L)}, \dots, c_{t-1}\}$ with mean $\mu_t$ and empirical standard deviation $\sigma_t$:
+    \item \textbf{Rolling Averages:} Compares short-term activity (3-window mean) against a longer causal baseline (7 windows in the 24-h pipeline; 12 in benchmark checks) to see whether current volume sits above or below recent norms.
+    \item \textbf{Smoothed Growth Rates:} Measures relative window-over-window and recent-vs-prior baseline change with a $+1.0$ smoothing pseudocount in the denominator so sparse topics moving from $0$ to $1$ post do not create artificial infinite growth spikes.
+    \item \textbf{Poisson-Floored $Z$-Score:} Standardizes current volume $c_t$ against strictly prior history (mean $\mu_t$ and empirical standard deviation $\sigma_t$, with floor $\sigma_{\min} = 1.0$):
     \begin{equation}
-        Z_t = \frac{c_t - \mu_t}{\max\!\left(\sigma_t,\; \sigma_{\min},\; \sqrt{\max(\mu_t, 0)}\right)},
+        Z_t = \frac{c_t - \mu_t}{\max\!\left(\sigma_t,\; \sigma_{\min},\; \sqrt{\max(\mu_t, 0)}\right)}.
         \label{eq:zscore}
     \end{equation}
-    with $\sigma_{\min} = 1.0$. \textbf{Why the $\sqrt{\mu_t}$ Poisson floor?} A busy steady topic (e.g., $\sim 200$ posts per window with tiny empirical $\sigma_t$) would otherwise turn a normal $5\%$ fluctuation into a huge $Z$-score; scaling the minimum spread by $\sqrt{\mu_t}$ suppresses false alarms on flat high-volume chatter.
-    \item \textbf{Two-Sided CUSUM \& Window Shift:} Following Page's CUSUM, cumulative upward and downward scores accumulate persistent departures beyond slack $k=0.5$:
-    \begin{equation}
-        S_t^{\pm} = \max\!\left(0,\; S_{t-1}^{\pm} \pm Z_t - k\right),
-    \end{equation}
-    triggering a change-point when $S_t^{\pm}$ exceeds threshold $h$ ($2.5$ in the 24-h pipeline; $4.0$ in benchmark checks), paired with a 3-window mean/variance shift check.
+    \textbf{Why the $\sqrt{\mu_t}$ Poisson floor?} A busy steady topic (e.g., $\sim 200$ posts per window with tiny empirical $\sigma_t$) would otherwise turn a routine $5\%$ fluctuation into an extreme $Z$-score; scaling the minimum expected spread by $\sqrt{\mu_t}$ suppresses false alarms on flat high-volume chatter.
+    \item \textbf{Cumulative Shift Detection (CUSUM):} Page's two-sided CUSUM accumulates repeated upward or downward $Z$-score departures beyond a small noise allowance ($k = 0.5$), flagging a change-point only when sustained movement crosses threshold $h$ ($2.5$ in the 24-h pipeline; $4.0$ in benchmark checks), paired with a 3-window mean/variance shift check. Accumulating departures lets the detector catch genuine multi-window surges or drops while ignoring isolated one-off spikes.
 \end{enumerate}
 
 \paragraph{Priority-Ordered Five-State Classifier.}
 To avoid conflicting state assignments, rules execute in strict priority order:
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Priority 0 --- Outlier Guard:} Checks whether a series is flagged as outlier-only or non-persistent. \emph{Motive:} prevents isolated noise clusters from ever receiving \texttt{Emerging} or \texttt{Trending} labels regardless of raw $Z_t$, assigning \texttt{Dormant} (if inactive) or \texttt{Stable}. Running this first guarantees noise isolation.
-    \item \textbf{Priority 1 --- Dormant:} Triggers when trailing zero-post windows reach $D_{\text{inact}}$ ($3$ in pipeline; $4$ in benchmark). \emph{Motive:} retires quiet threads before surge/decline rules inspect stale counts.
-    \item \textbf{Priority 2 --- Emerging:} Applies \emph{only} to newly discovered topics (age $\le W_{\max}$, not previously dormant or trending) with $\ge 5$ total posts, $\ge 2$ consecutive active windows ($\ge 2$ posts each), non-collapsing retention ($\ge 0.75$ of prior window), and positive baseline growth ($g^{\text{base}} \ge 0.35$ in pipeline; $0.20$ in benchmark). \emph{Motive:} spots genuine new topics while rejecting 1-window viral blips.
-    \item \textbf{Priority 3 --- Trending:} Applies to established or reactivated topics. Either (a) a previously dormant topic resumes with $\ge 2$ consecutive active windows ($\ge 5$ recent posts), or (b) an established topic shows sustained elevation ($c \ge \mu_{\text{prior}} + \sigma_{\text{eff}}$ across $\ge 2$ windows), rising rolling mean ($\bar{c}^{(s)} > \bar{c}^{(l)}$), $g^{\text{base}} \ge 0.50$, and $Z \ge 1.5$ ($2.0$ in benchmark) or a recent upward change-point. \emph{Motive:} catches real surges and distinguishes returning topics from brand-new ones.
-    \item \textbf{Priority 4 --- Declining:} Triggers after $\ge 2$ consecutive windows below prior mean with $\bar{c}^{(s)} < \bar{c}^{(l)}$, $g^{\text{base}} \le -0.30$, and $Z \le -1.0$ ($-1.5$ in benchmark) or a downward change-point. \emph{Motive:} surfaces fading themes before full dormancy.
+    \item \textbf{Priority 1 --- Dormant:} Triggers after $3$ consecutive empty windows ($4$ in benchmark). \emph{Motive:} retires quiet threads before surge/decline rules inspect stale counts.
+    \item \textbf{Priority 2 --- Emerging:} Applies \emph{only} to newly discovered topics (not previously dormant or trending) with $\ge 5$ total posts, $\ge 2$ consecutive active windows ($\ge 2$ posts each), non-collapsing retention ($\ge 75\%$ of the prior window), and positive baseline growth ($\ge 35\%$ in pipeline; $\ge 20\%$ in benchmark). \emph{Motive:} spots genuine new topics while rejecting 1-window viral blips.
+    \item \textbf{Priority 3 --- Trending:} Applies to established or reactivated topics. Either (a) a previously dormant topic resumes with $\ge 2$ consecutive active windows ($\ge 5$ recent posts), or (b) an established topic shows sustained elevation (at least one effective standard deviation above prior mean across $\ge 2$ windows), short-term average above the long-term baseline, $\ge 50\%$ baseline growth, and $Z \ge 1.5$ ($2.0$ in benchmark) or a recent upward change-point. \emph{Motive:} catches real surges and distinguishes returning topics from brand-new ones.
+    \item \textbf{Priority 4 --- Declining:} Triggers after $\ge 2$ consecutive windows below prior mean with short-term average below baseline, baseline drop $\le -30\%$, and $Z \le -1.0$ ($-1.5$ in benchmark) or a downward change-point. \emph{Motive:} surfaces fading themes before full dormancy.
     \item \textbf{Priority 5 --- Stable:} Default state for active topics within normal variance. \emph{Motive:} keeps steady topics quiet.
 \end{itemize}
 
