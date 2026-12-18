@@ -95,7 +95,7 @@ def _draw_arrow(ax, p1, p2, color="#333333", lw=1.0, style="-|>", ls="-", rad=0.
 
 
 def make_fig1_architecture() -> None:
-    """14-stage pipeline architecture with strict trend-decoupling boundary."""
+    """End-to-end streaming pipeline architecture with strict trend-decoupling boundary."""
     fig, ax = plt.subplots(figsize=(7.1, 2.25))
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 3.65)
@@ -270,67 +270,92 @@ def make_fig2_embedding_geometry() -> None:
 
 
 def make_fig3_comparative_clustering() -> None:
-    """DenStream vs OPTICS vs HDBSCAN comparative metrics & balance."""
+    """DenStream vs OPTICS vs HDBSCAN: cluster size balance & runtime/streaming capability."""
     with open(ARTIFACTS_DIR / "evaluation_report.json", "r", encoding="utf-8") as f:
         er = json.load(f)
     comp = er["comparative_clustering"]
 
     algos = [c["algorithm"] for c in comp]
-    colors = [PALETTE["blue"], PALETTE["orange"], PALETTE["green"]]
+    # Primary (DenStream) in blue; batch baselines in amber & vermilion
+    colors = [PALETTE["blue"], PALETTE["amber"], PALETTE["orange"]]
 
-    metrics_spec = [
-        ("Ref NMI", [c["metrics"]["reference_nmi"] for c in comp]),
-        ("Ref ARI", [c["metrics"]["reference_ari"] for c in comp]),
-        ("Weighted\nCoherence", [c["metrics"]["intra_cluster_coherence_weighted"] for c in comp]),
-        ("Cosine\nSilhouette", [c["metrics"]["silhouette_cosine"] for c in comp]),
-    ]
-
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.45, 3.15), gridspec_kw={"height_ratios": [1.35, 1.0]})
-
-    x = np.arange(len(metrics_spec))
-    width = 0.26
-    for i, (algo, col) in enumerate(zip(algos, colors)):
-        vals = [m[1][i] for m in metrics_spec]
-        bars = ax1.bar(x + (i - 1) * width, vals, width, label=f"{algo}" + (" (Primary)" if i == 0 else " (Batch)"),
-                       color=col, edgecolor="#222222", linewidth=0.45, alpha=0.92)
-        for b, v in zip(bars, vals):
-            y_off = 0.012 if i != 1 else 0.022
-            ax1.text(b.get_x() + b.get_width() / 2, v + y_off, f"{v:.2f}",
-                     ha="center", va="bottom", fontsize=5.1, color="#111111")
-
-    ax1.set_xticks(x)
-    ax1.set_xticklabels([m[0] for m in metrics_spec])
-    ax1.set_ylim(0, 0.96)
-    ax1.set_ylabel("Score (Higher is Better)")
-    ax1.set_title("(a) Semantic Quality & Reference Alignment")
-    ax1.grid(True, axis="y", ls="--")
-    ax1.legend(loc="upper right", frameon=True, framealpha=0.92)
-
-    # Panel (b): Structural balance (Largest cluster share % vs Runtime ms)
     shares = [c["metrics"]["size_distribution"]["largest_cluster_share"] * 100.0 for c in comp]
     runtimes = [c["runtime_seconds"] for c in comp]
+    ks = [c["metrics"]["num_clusters"] for c in comp]
+    max_sizes = [c["metrics"]["size_distribution"]["max_size"] for c in comp]
+    assigned = [c["metrics"]["assigned_posts"] for c in comp]
+    streaming = [c["supports_incremental_streaming"] for c in comp]
+
+    fig, (ax1, ax2) = plt.subplots(
+        2, 1, figsize=(3.45, 3.05), gridspec_kw={"height_ratios": [1.0, 1.0]}
+    )
+
     y_pos = np.arange(len(algos))
-    bars2 = ax2.barh(y_pos, shares, height=0.52, color=colors, edgecolor="#222222", linewidth=0.45, alpha=0.90)
-    for b, sh, rt, c_obj in zip(bars2, shares, runtimes, comp):
-        k = c_obj["metrics"]["num_clusters"]
-        ax2.text(sh + 1.2, b.get_y() + b.get_height() / 2,
-                 f"{sh:.1f}%  (K={k}, {rt:.3f}s)",
-                 va="center", ha="left", fontsize=6.2, color="#111111")
+
+    # Panel (a): Cluster Size Balance (Largest Cluster Share %)
+    bars1 = ax1.barh(
+        y_pos, shares, height=0.52, color=colors,
+        edgecolor="#222222", linewidth=0.5, alpha=0.92,
+    )
+    panel_a_notes = [
+        f"{shares[0]:.1f}% (K={ks[0]})\nBalanced sweet spot",
+        f"{shares[1]:.1f}% (K={ks[1]})\nFragmented (16 small clusters)",
+        f"{shares[2]:.1f}% (K={ks[2]})\nMega-cluster ({max_sizes[2]}/{assigned[2]} posts)",
+    ]
+    for idx, (b, sh, note) in enumerate(zip(bars1, shares, panel_a_notes)):
+        weight = "bold" if idx == 0 else "normal"
+        col = "#004D7A" if idx == 0 else "#222222"
+        ax1.text(
+            sh + 1.4, b.get_y() + b.get_height() / 2, note,
+            va="center", ha="left", fontsize=5.9, fontweight=weight, color=col,
+            linespacing=1.12,
+        )
+
+    ax1.set_yticks(y_pos)
+    ax1.set_yticklabels(algos, fontsize=7.0)
+    ax1.get_yticklabels()[0].set_fontweight("bold")
+    ax1.invert_yaxis()
+    ax1.set_xlim(0, 86)
+    ax1.set_xlabel("Largest Cluster Share (% of Assigned Posts)")
+    ax1.set_title("(a) Cluster Size Balance")
+    ax1.grid(True, axis="x", ls="--")
+
+    # Panel (b): Wall-Clock Runtime & Streaming Capability
+    bars2 = ax2.barh(
+        y_pos, runtimes, height=0.52, color=colors,
+        edgecolor="#222222", linewidth=0.5, alpha=0.92,
+    )
+    speedup = runtimes[1] / runtimes[0]
+    panel_b_notes = [
+        f"{runtimes[0]:.3f} s [Streaming]\n({speedup:.1f}x faster vs. OPTICS)",
+        f"{runtimes[1]:.3f} s\n[Batch only]",
+        f"{runtimes[2]:.3f} s [Batch only]",
+    ]
+    for idx, (b, rt, note) in enumerate(zip(bars2, runtimes, panel_b_notes)):
+        weight = "bold" if idx == 0 else "normal"
+        col = "#004D7A" if idx == 0 else "#222222"
+        ax2.text(
+            rt + 0.09, b.get_y() + b.get_height() / 2, note,
+            va="center", ha="left", fontsize=5.9, fontweight=weight, color=col,
+            linespacing=1.12,
+        )
+
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels(algos)
+    ax2.set_yticklabels(algos, fontsize=7.0)
+    ax2.get_yticklabels()[0].set_fontweight("bold")
     ax2.invert_yaxis()
-    ax2.set_xlim(0, 68)
-    ax2.set_xlabel("Largest Cluster Share (%) & Runtime")
-    ax2.set_title("(b) Cluster Size Balance & Execution Latency")
+    ax2.set_xlim(0, 5.15)
+    ax2.set_xlabel("Clustering Runtime on 500 Posts (s)")
+    ax2.set_title("(b) Wall-Clock Runtime & Streaming Capability")
     ax2.grid(True, axis="x", ls="--")
 
-    fig.tight_layout(h_pad=1.0)
+    fig.tight_layout(h_pad=1.05)
     fig.savefig(FIG_DIR / "fig3_comparative_clustering.pdf")
     plt.close(fig)
 
 
 def make_fig4_sensitivity_sweep() -> None:
-    """2x2 DenStream hyperparameter sensitivity sweep from evaluation_report.json."""
+    """Simplified 2x2 DenStream parameter sweep: Ref NMI vs. Noise (%) with key K annotations."""
     with open(ARTIFACTS_DIR / "evaluation_report.json", "r", encoding="utf-8") as f:
         er = json.load(f)
     sweep = er["denstream_sensitivity"]
@@ -345,23 +370,45 @@ def make_fig4_sensitivity_sweep() -> None:
     fig, axes = plt.subplots(2, 2, figsize=(7.1, 2.95))
     axes = axes.ravel()
 
+    # Concise K / regime annotations placed cleanly relative to data points
+    # Format: {param_name: [(x_val, y_source, text, dx_pts, dy_pts, ha)]}
+    k_notes = {
+        "epsilon": [
+            (0.65, "noise", "K=3 (95% noise)", 4, -10, "left"),
+            (0.72, "nmi", "K=12", 5, -9, "left"),
+            (0.84, "nmi", "K=17 (collapse)", 2, 11, "right"),
+        ],
+        "beta": [
+            (0.35, "noise", "K=9", 4, -9, "left"),
+            (0.50, "nmi", "K=12", 5, -9, "left"),
+            (0.65, "nmi", "K=9", -5, -9, "right"),
+        ],
+        "mu": [
+            (2.5, "nmi", "K=31 (frag.)", 5, -10, "left"),
+            (4.0, "nmi", "K=12", 5, -9, "left"),
+            (5.0, "noise", "K=7", -5, -10, "right"),
+        ],
+        "decay_lambda": [
+            (0.002, "nmi", "K=12", 5, -9, "left"),
+            (0.005, "nmi", "K=5", 5, -9, "left"),
+            (0.02, "noise", "K=1 (98% noise)", -6, -13, "right"),
+        ],
+    }
+
+    legend_handles = None
     for idx, (pname, title, base_val, is_log) in enumerate(params):
         ax = axes[idx]
         rows = sorted([r for r in sweep if r["swept_param"] == pname], key=lambda r: r["param_value"])
         xs = [r["param_value"] for r in rows]
-        sil = [r["metrics"]["silhouette_cosine"] if r["metrics"]["silhouette_cosine"] is not None else np.nan for r in rows]
-        coh = [r["metrics"]["intra_cluster_coherence_weighted"] for r in rows]
         nmi = [r["metrics"]["reference_nmi"] for r in rows]
         noise = [r["metrics"]["noise_proportion"] * 100.0 for r in rows]
 
-        l1, = ax.plot(xs, nmi, marker="o", ms=3.8, color=PALETTE["blue"], label="Ref NMI")
-        l2, = ax.plot(xs, coh, marker="s", ms=3.5, color=PALETTE["green"], label="Coherence")
-        l3, = ax.plot(xs, sil, marker="^", ms=3.8, color=PALETTE["purple"], label="Silhouette")
-        ax.axvline(base_val, color="#555555", ls="--", lw=0.9)
+        l1, = ax.plot(xs, nmi, marker="o", ms=4.0, color=PALETTE["blue"], lw=1.45, label="Subreddit Alignment (Ref NMI)")
+        l_base = ax.axvline(base_val, color="#555555", ls="--", lw=0.95, label="Benchmark Baseline")
 
         ax2 = ax.twinx()
-        l4, = ax2.plot(xs, noise, marker="D", ms=3.3, ls="-.", color=PALETTE["orange"], label="Noise %")
-        ax2.set_ylim(25, 105)
+        l2, = ax2.plot(xs, noise, marker="D", ms=3.5, ls="-.", color=PALETTE["orange"], lw=1.4, label="Noise (%)")
+        ax2.set_ylim(25, 108)
         ax2.tick_params(axis="y", labelsize=6.8, colors=PALETTE["orange"])
         if idx in (1, 3):
             ax2.set_ylabel("Noise (%)", color=PALETTE["orange"], fontsize=7.5)
@@ -370,19 +417,38 @@ def make_fig4_sensitivity_sweep() -> None:
 
         if is_log:
             ax.set_xscale("log")
-        ax.set_ylim(0.0, 1.08)
+        ax.set_ylim(0.32, 1.09)
         if idx in (0, 2):
-            ax.set_ylabel("Metric Score", fontsize=7.5)
+            ax.set_ylabel("Subreddit\nAlign. (Ref NMI)", color=PALETTE["blue"], fontsize=7.1)
+        ax.tick_params(axis="y", colors=PALETTE["blue"])
         ax.set_title(title)
         ax.grid(True, ls="--")
 
-        if idx == 0:
-            lines = [l1, l2, l3, l4]
-            labels = [l.get_label() for l in lines]
-            ax.legend(lines, labels, loc="lower left", ncol=2, frameon=True, framealpha=0.92,
-                      fontsize=6.1, handlelength=1.6, columnspacing=0.6)
+        # Place concise K annotations
+        val_map = {r["param_value"]: (r["metrics"]["reference_nmi"], r["metrics"]["noise_proportion"] * 100.0) for r in rows}
+        for x_val, y_src, txt, dx, dy, ha in k_notes[pname]:
+            nmi_v, noise_v = val_map[x_val]
+            target_ax = ax if y_src == "nmi" else ax2
+            y_v = nmi_v if y_src == "nmi" else noise_v
+            col = "#004D7A" if y_src == "nmi" else "#A64500"
+            target_ax.annotate(
+                txt, xy=(x_val, y_v), xytext=(dx, dy),
+                textcoords="offset points", ha=ha, va="center",
+                fontsize=5.8, fontweight="bold", color=col,
+                bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.8),
+            )
 
-    fig.tight_layout(h_pad=0.9, w_pad=1.0)
+        if idx == 0:
+            legend_handles = [l1, l2, l_base]
+
+    if legend_handles is not None:
+        fig.legend(
+            legend_handles, [h.get_label() for h in legend_handles],
+            loc="upper center", bbox_to_anchor=(0.5, 1.01), ncol=3,
+            frameon=True, framealpha=0.95, fontsize=6.8, columnspacing=1.4,
+        )
+
+    fig.tight_layout(rect=(0, 0, 1, 0.92), h_pad=0.9, w_pad=0.9)
     fig.savefig(FIG_DIR / "fig4_sensitivity_sweep.pdf")
     plt.close(fig)
 
@@ -445,53 +511,93 @@ def make_fig5_streaming_evolution() -> None:
 
 
 def make_fig6_trend_dynamics() -> None:
-    """Real-stream causal trend indicators & change-points on topic_0004 and topic_0010."""
+    """First-glance 2-panel comparison of Daily Post Volume vs. Rolling Baseline Average."""
     with open(ARTIFACTS_DIR / "pipeline_output.json", "r", encoding="utf-8") as f:
         po = json.load(f)
 
     panels = [
-        ("topic_0004", "(a) Topic 0004: Film & Game Trailers ($n=60$, max $Z=7.37$)"),
-        ("topic_0010", "(b) Topic 0010: Lunar & Mars Missions ($n=23$, 100% space)"),
+        {
+            "tid": "topic_0004",
+            "title": "(a) Topic 0004: Film & Game Trailers ($n=60$)",
+            "surge_dates": {"10-19", "10-20"},
+            "ylim": (0, 38.5),
+            "callout": "Quiet baseline (0–2/day)\n→ sudden surge to 33 posts\n(peak $Z = 7.37$)",
+            "xy_date": "10-20",
+            "xytext_frac": (0.37, 0.72),
+        },
+        {
+            "tid": "topic_0010",
+            "title": "(b) Topic 0010: Lunar & Mars Missions ($n=23$)",
+            "surge_dates": {"10-20"},
+            "ylim": (0, 8.2),
+            "callout": "Recurring moderate waves\nabove baseline\n(peak $Z = 3.58$)",
+            "xy_date": "10-20",
+            "xytext_frac": (0.45, 0.72),
+        },
     ]
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.22))
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.38))
 
-    for ax, (tid, title) in zip(axes, panels):
+    for p_idx, (ax, cfg) in enumerate(zip(axes, panels)):
+        tid = cfg["tid"]
         ws = sorted([w for w in po["activity_windows"] if w["topic_id"] == tid], key=lambda w: w["time_window"])
         idx = np.arange(len(ws))
         counts = np.array([w["post_count"] for w in ws], dtype=float)
-        r_short = np.array([w["rolling_average"] for w in ws], dtype=float)
-        r_long = np.array([w["long_rolling_average"] for w in ws], dtype=float)
-        zs = np.array([w["z_score"] for w in ws], dtype=float)
-        cps = [i for i, w in enumerate(ws) if w.get("change_point_detected")]
+        baseline = np.array([w["long_rolling_average"] for w in ws], dtype=float)
         dates = [w["time_window"][5:10] for w in ws]
 
-        ax.bar(idx, counts, width=0.72, color=PALETTE["sky"], alpha=0.55, edgecolor=PALETTE["blue"], linewidth=0.4, label="Post count")
-        l1, = ax.plot(idx, r_short, color=PALETTE["blue"], lw=1.35, label="Short rolling avg")
-        l2, = ax.plot(idx, r_long, color=PALETTE["green"], lw=1.2, ls="--", label="Long baseline avg")
+        is_surge = np.array([d in cfg["surge_dates"] for d in dates])
+        normal_idx = idx[~is_surge]
+        surge_idx = idx[is_surge]
 
-        ax2 = ax.twinx()
-        l3, = ax2.plot(idx, zs, color=PALETTE["orange"], lw=1.15, alpha=0.9, label="Baseline $Z$-score")
-        ax2.axhline(1.5, color=PALETTE["orange"], ls=":", lw=0.7, alpha=0.65)
-        if cps:
-            ax2.scatter(cps, zs[cps], marker="^", s=24, color="#B2182B", zorder=5, label="Change-point")
+        ax.bar(
+            normal_idx, counts[~is_surge], width=0.72,
+            color=PALETTE["sky"], alpha=0.80, edgecolor=PALETTE["blue"], linewidth=0.5,
+            label="Daily Post Volume", zorder=2,
+        )
+        ax.bar(
+            surge_idx, counts[is_surge], width=0.72,
+            color=PALETTE["orange"], alpha=0.92, edgecolor="#8C3B00", linewidth=0.6,
+            label="Key Surge Window", zorder=3,
+        )
+        ax.plot(
+            idx, baseline, color=PALETTE["dark"], lw=1.45, ls="--",
+            label="Rolling Baseline Avg", zorder=4,
+        )
+
+        # Plain-English callout pointing to the peak surge bar
+        peak_i = dates.index(cfg["xy_date"])
+        peak_y = counts[peak_i]
+        tx = cfg["xytext_frac"][0] * (len(idx) - 1)
+        ty = cfg["xytext_frac"][1] * cfg["ylim"][1]
+        ax.annotate(
+            cfg["callout"],
+            xy=(peak_i, peak_y),
+            xytext=(tx, ty),
+            ha="center", va="center",
+            fontsize=6.3, fontweight="bold", color="#111111",
+            bbox=dict(boxstyle="round,pad=0.32", fc="#FFF7ED", ec=PALETTE["orange"], lw=0.8),
+            arrowprops=dict(arrowstyle="-|>", color=PALETTE["orange"], lw=1.0, connectionstyle="arc3,rad=-0.12"),
+            zorder=5,
+        )
 
         tick_step = max(1, len(idx) // 6)
         ax.set_xticks(idx[::tick_step])
-        ax.set_xticklabels([dates[i] for i in idx[::tick_step]], rotation=22, ha="right")
-        ax.set_xlabel("24h UTC Window (MM-DD)")
-        ax.set_ylabel("Posts / Window")
-        ax2.set_ylabel("Baseline $Z$-Score", color=PALETTE["orange"])
-        ax2.tick_params(axis="y", colors=PALETTE["orange"], labelsize=6.8)
-        ax.set_title(title)
-        ax.grid(True, ls="--")
+        ax.set_xticklabels([dates[i] for i in idx[::tick_step]], rotation=20, ha="right")
+        ax.set_ylim(*cfg["ylim"])
+        ax.set_xlabel("Date (24h UTC Window)")
+        ax.set_ylabel("Posts per Day")
+        ax.set_title(cfg["title"])
+        ax.grid(True, axis="y", ls="--")
 
-        if tid == "topic_0004":
-            h1, lbl1 = ax.get_legend_handles_labels()
-            h2, lbl2 = ax2.get_legend_handles_labels()
-            ax.legend(h1 + h2, lbl1 + lbl2, loc="upper left", frameon=True, framealpha=0.92, fontsize=6.0)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles, labels,
+        loc="upper center", bbox_to_anchor=(0.5, 1.01), ncol=3,
+        frameon=True, framealpha=0.95, fontsize=6.8, columnspacing=1.4,
+    )
 
-    fig.tight_layout(w_pad=1.2)
+    fig.tight_layout(rect=(0, 0, 1, 0.89), w_pad=1.2)
     fig.savefig(FIG_DIR / "fig6_trend_dynamics.pdf")
     plt.close(fig)
 

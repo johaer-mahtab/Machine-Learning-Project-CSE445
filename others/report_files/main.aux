@@ -2,130 +2,74 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\citation{blei2003lda}
 \citation{reimers2019sbert}
-\citation{ankerst1999optics}
-\citation{campello2013hdbscan}
-\citation{grootendorst2022bertopic}
 \citation{cao2006denstream}
 \citation{cao2006denstream}
-\citation{reimers2019sbert,wang2020minilm}
-\citation{grootendorst2020keybert}
-\citation{carbonell1998mmr}
-\citation{pgvector2024,malkov2020hnsw}
-\citation{page1954cusum}
-\citation{blei2003lda}
-\citation{devlin2019bert}
 \citation{reimers2019sbert}
-\citation{wang2020minilm}
-\citation{grootendorst2022bertopic}
-\citation{campello2013hdbscan}
-\citation{grootendorst2020keybert}
-\citation{carbonell1998mmr}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
-\citation{ester1996dbscan}
-\citation{ankerst1999optics}
-\citation{campello2013hdbscan}
-\citation{aggarwal2003clustream}
+\citation{reimers2019sbert}
 \citation{cao2006denstream}
-\citation{kleinberg2003bursty}
-\citation{page1954cusum}
-\citation{basseville1993abrupt}
-\citation{google2024colab}
-\citation{grootendorst2020keybert}
-\citation{pgvector2024}
-\citation{ramirez2018fastapi}
-\citation{pgvector2024}
-\citation{malkov2020hnsw}
-\citation{reimers2019sbert,wang2020minilm}
-\@writefile{toc}{\contentsline {section}{\numberline {II}Background and Motivation}{2}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}From Word Counts to Neural Topic Pipelines}{2}{subsection.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Why Stream Clustering and Why DenStream}{2}{subsection.2.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Tracking Topic Evolution and Detecting Trends}{2}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {III}System Pipeline, Dataset, and Storage Choices}{2}{section.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}End-to-End 14-Stage Pipeline}{2}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Dataset Profile and Storage Choices}{2}{subsection.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Design Choices and Methodology}{2}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}SBERT Embeddings and Unit-Sphere Geometry}{2}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Problem Motivation and Model Selection}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Why \texttt  {all-MiniLM-L6-v2} for Short Posts}{1}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Why DenStream Over Batch Clustering}{1}{subsection.2.2}\protected@file@percent }
+\citation{reimers2019sbert}
 \citation{cao2006denstream}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Our 14-stage project pipeline. Streaming clustering, topic tracking, and labeling (Stages 1--9) save embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic history to PostgreSQL+\texttt  {pgvector} (Stage 10). The independent trend engine (Stages 11--13) reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard (Stage 14).}}{3}{figure.1}\protected@file@percent }
-\newlabel{fig1:arch}{{1}{3}{Our 14-stage project pipeline. Streaming clustering, topic tracking, and labeling (Stages 1--9) save embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic history to PostgreSQL+\texttt {pgvector} (Stage 10). The independent trend engine (Stages 11--13) reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard (Stage 14)}{figure.1}{}}
-\newlabel{eq:chordal}{{1}{3}{SBERT Embeddings and Unit-Sphere Geometry}{equation.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Incremental DenStream and Fixing 384-D Collapse}{3}{subsection.4.2}\protected@file@percent }
-\newlabel{eq:radius}{{4}{3}{Incremental DenStream and Fixing 384-D Collapse}{equation.4}{}}
-\newlabel{eq:xi}{{5}{3}{Incremental DenStream and Fixing 384-D Collapse}{equation.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Persistent Topic Tracking and Lineage}{3}{subsection.4.3}\protected@file@percent }
-\citation{grootendorst2020keybert}
-\citation{carbonell1998mmr}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Geometry of our 384-D SBERT embeddings ($N=500$). (a) Same-subreddit pairs have $4.0\times $ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our $\varepsilon =0.74$ micro-cluster radius ($\cos \approx 0.726$). (b) 2D cosine t-SNE plot colored by subreddit.}}{4}{figure.2}\protected@file@percent }
-\newlabel{fig2:geom}{{2}{4}{Geometry of our 384-D SBERT embeddings ($N=500$). (a) Same-subreddit pairs have $4.0\times $ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our $\varepsilon =0.74$ micro-cluster radius ($\cos \approx 0.726$). (b) 2D cosine t-SNE plot colored by subreddit}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Why KeyBERT + Selective LLM Labeling}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Why Trend Detection Is Decoupled}{2}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}System Pipeline, Dataset, and Storage}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}End-to-End Architecture}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Dataset Profile and Storage Design}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Design Choices and Methodology}{2}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}SBERT Embeddings and Unit-Sphere Geometry}{2}{subsection.4.1}\protected@file@percent }
+\newlabel{eq:chordal}{{1}{2}{SBERT Embeddings and Unit-Sphere Geometry}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Incremental DenStream and Preventing 384-D Collapse}{2}{subsection.4.2}\protected@file@percent }
+\newlabel{eq:radius}{{4}{2}{Incremental DenStream and Preventing 384-D Collapse}{equation.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Online Maintenance and Pruning.}{2}{paragraph*.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces End-to-end streaming architecture. Ingestion, \texttt  {all-MiniLM-L6-v2} encoding, incremental DenStream, four-signal topic tracking, and KeyBERT/LLM labeling persist embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic lineage in PostgreSQL+\texttt  {pgvector}. The independent trend engine reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard.}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig1:arch}{{1}{3}{End-to-end streaming architecture. Ingestion, \texttt {all-MiniLM-L6-v2} encoding, incremental DenStream, four-signal topic tracking, and KeyBERT/LLM labeling persist embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic lineage in PostgreSQL+\texttt {pgvector}. The independent trend engine reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard}{figure.caption.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Geometry of 384-D L2-normalized \texttt  {all-MiniLM-L6-v2} embeddings ($N=500$). (a) Intra-subreddit pairs exhibit $4.0\times $ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our calibrated micro-cluster radius $\varepsilon =0.74$ ($\cos \approx 0.726$). (b) 2D cosine t-SNE colored by subreddit.}}{3}{figure.caption.2}\protected@file@percent }
+\newlabel{fig2:geom}{{2}{3}{Geometry of 384-D L2-normalized \texttt {all-MiniLM-L6-v2} embeddings ($N=500$). (a) Intra-subreddit pairs exhibit $4.0\times $ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our calibrated micro-cluster radius $\varepsilon =0.74$ ($\cos \approx 0.726$). (b) 2D cosine t-SNE colored by subreddit}{figure.caption.2}{}}
+\newlabel{eq:xi}{{5}{3}{Online Maintenance and Pruning}{equation.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Why 384-D Center Shrinkage Collapses Topics---and Our Fix.}{3}{paragraph*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Persistent Topic Tracking and Lineage}{3}{subsection.4.3}\protected@file@percent }
 \@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Incremental DenStream with Unit-Center Macro-Clustering}}{4}{algorithm.1}\protected@file@percent }
-\newlabel{alg:denstream}{{1}{4}{Incremental DenStream and Fixing 384-D Collapse}{algorithm.1}{}}
-\newlabel{eq:composite}{{6}{4}{Persistent Topic Tracking and Lineage}{equation.6}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Topic-Scoped KeyBERT and Triggered LLM Labeling}{4}{subsection.4.4}\protected@file@percent }
-\newlabel{eq:mmr}{{7}{4}{Topic-Scoped KeyBERT and Triggered LLM Labeling}{equation.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Independent Causal Trend Detection}{4}{subsection.4.5}\protected@file@percent }
-\newlabel{eq:zscore}{{8}{4}{Independent Causal Trend Detection}{equation.8}{}}
-\citation{ankerst1999optics}
-\citation{campello2013hdbscan}
-\citation{pedregosa2011sklearn}
-\citation{rousseeuw1987silhouette}
-\citation{davies1979dbi}
-\citation{hubert1985ari}
-\citation{strehl2002nmi}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Comparison of DenStream against batch OPTICS and HDBSCAN on quality metrics, cluster size balance, and runtime.}}{5}{figure.3}\protected@file@percent }
-\newlabel{fig3:comp}{{3}{5}{Comparison of DenStream against batch OPTICS and HDBSCAN on quality metrics, cluster size balance, and runtime}{figure.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {V}Experiments, Results, and Verification}{5}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Setup and Parameter Configurations}{5}{subsection.5.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Comparing DenStream Against OPTICS and HDBSCAN}{5}{subsection.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}How Parameter Sweeps Guided Our Tuning}{5}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Streaming Replay, Discovered Topics, and Evolution}{5}{subsection.5.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Trend Behavior on the Real Stream and Edge-Case Checks}{5}{subsection.5.5}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Comparative Clustering Performance on 384-D L2-Normalized SBERT Embeddings ($N=500$, Seed $= 42$).}}{6}{table.1}\protected@file@percent }
-\newlabel{tab:comparative}{{I}{6}{Comparative Clustering Performance on 384-D L2-Normalized SBERT Embeddings ($N=500$, Seed $= 42$)}{table.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces 17-configuration DenStream parameter sweep over (a) radius $\varepsilon $, (b) outlier ratio $\beta $, (c) weight threshold $\mu $, and (d) decay rate $\lambda $. Vertical dashed lines mark the benchmark setting ($\varepsilon =0.72, \beta =0.5, \mu =4.0, \lambda =0.002$).}}{6}{figure.4}\protected@file@percent }
-\newlabel{fig4:sens}{{4}{6}{17-configuration DenStream parameter sweep over (a) radius $\varepsilon $, (b) outlier ratio $\beta $, (c) weight threshold $\mu $, and (d) decay rate $\lambda $. Vertical dashed lines mark the benchmark setting ($\varepsilon =0.72, \beta =0.5, \mu =4.0, \lambda =0.002$)}{figure.4}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces (a) Growth of $p$-MCs, $o$-MCs, and macro-clusters over 5 streaming passes. (b) Evolution summary: 24 continuations and 2 Pass-5 merges combining Alzheimer's/brain research.}}{6}{figure.5}\protected@file@percent }
-\newlabel{fig5:evol}{{5}{6}{(a) Growth of $p$-MCs, $o$-MCs, and macro-clusters over 5 streaming passes. (b) Evolution summary: 24 continuations and 2 Pass-5 merges combining Alzheimer's/brain research}{figure.5}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Selected Persistent Topics Discovered in Chronological Replay ($N=500$, Weighted Purity $=90.15\%$).}}{6}{table.2}\protected@file@percent }
-\newlabel{tab:topics}{{II}{6}{Selected Persistent Topics Discovered in Chronological Replay ($N=500$, Weighted Purity $=90.15\%$)}{table.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Behavioral Edge-Case Checks for the Trend Classifier (20 Controlled Scenarios).}}{6}{table.3}\protected@file@percent }
-\newlabel{tab:trend_bench}{{III}{6}{Behavioral Edge-Case Checks for the Trend Classifier (20 Controlled Scenarios)}{table.3}{}}
-\citation{google2024colab}
-\citation{antigravity2026ai}
-\bibstyle{IEEEtran}
+\newlabel{alg:denstream}{{1}{4}{Incremental DenStream with Unit-Center Macro-Clustering}{algorithm.1}{}}
+\newlabel{eq:composite}{{8}{4}{Persistent Topic Tracking and Lineage}{equation.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Topic-Scoped KeyBERT and Selective LLM Labeling}{4}{subsection.4.4}\protected@file@percent }
+\newlabel{eq:mmr}{{9}{4}{Topic-Scoped KeyBERT and Selective LLM Labeling}{equation.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Independent Causal Trend Detection}{4}{subsection.4.5}\protected@file@percent }
+\newlabel{eq:zscore}{{10}{4}{Independent Causal Trend Detection}{equation.10}{}}
+\@writefile{toc}{\contentsline {paragraph}{Priority-Ordered Five-State Classifier.}{4}{paragraph*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Experiments, Results, and Verification}{4}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Experimental Setup and Configurations}{4}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Streaming DenStream vs.\ Batch Baselines ($N=500$, Seed $= 42$).}}{5}{table.caption.6}\protected@file@percent }
+\newlabel{tab:comparative}{{1}{5}{Streaming DenStream vs.\ Batch Baselines ($N=500$, Seed $= 42$)}{table.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Comparison of streaming DenStream against batch baselines on (a) Largest Cluster Share (\% of assigned posts in the single largest cluster) and (b) clustering runtime on 500 posts with streaming capability.}}{5}{figure.caption.7}\protected@file@percent }
+\newlabel{fig3:comp}{{3}{5}{Comparison of streaming DenStream against batch baselines on (a) Largest Cluster Share (\% of assigned posts in the single largest cluster) and (b) clustering runtime on 500 posts with streaming capability}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Comparing DenStream Against Batch Baselines}{5}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:exp_comp}{{5.2}{5}{Comparing DenStream Against Batch Baselines}{subsection.5.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Selected Persistent Topics Discovered in Chronological Replay ($N=500$, Weighted Purity $=90.15\%$).}}{5}{table.caption.10}\protected@file@percent }
+\newlabel{tab:topics}{{2}{5}{Selected Persistent Topics Discovered in Chronological Replay ($N=500$, Weighted Purity $=90.15\%$)}{table.caption.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Hyperparameter Sensitivity Sweep}{5}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Streaming Replay, Discovered Topics, and Evolution}{5}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Trend Dynamics and Edge-Case Sanity Checks}{5}{subsection.5.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces 17-run DenStream hyperparameter sweep over (a) radius $\varepsilon $, (b) outlier ratio $\beta $, (c) weight threshold $\mu $, and (d) decay rate $\lambda $. Vertical dashed lines mark the benchmark setting ($\varepsilon =0.72, \beta =0.5, \mu =4.0, \lambda =0.002$).}}{6}{figure.caption.8}\protected@file@percent }
+\newlabel{fig4:sens}{{4}{6}{17-run DenStream hyperparameter sweep over (a) radius $\varepsilon $, (b) outlier ratio $\beta $, (c) weight threshold $\mu $, and (d) decay rate $\lambda $. Vertical dashed lines mark the benchmark setting ($\varepsilon =0.72, \beta =0.5, \mu =4.0, \lambda =0.002$)}{figure.caption.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces (a) Growth of $p$-MCs, $o$-MCs, and macro-clusters over 5 streaming passes. (b) Evolution summary: 24 continuations and 2 Pass-5 merges combining Alzheimer's/brain research.}}{6}{figure.caption.9}\protected@file@percent }
+\newlabel{fig5:evol}{{5}{6}{(a) Growth of $p$-MCs, $o$-MCs, and macro-clusters over 5 streaming passes. (b) Evolution summary: 24 continuations and 2 Pass-5 merges combining Alzheimer's/brain research}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}Automated Tests, Human Rubric, and Dashboard}{6}{subsection.5.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Edge-Case Sanity Checks for the Five-State Trend Classifier.}}{6}{table.caption.12}\protected@file@percent }
+\newlabel{tab:trend_bench}{{3}{6}{Edge-Case Sanity Checks for the Five-State Trend Classifier}{table.caption.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Limitations and Future Work}{6}{section.6}\protected@file@percent }
+\citation{reimers2019sbert}
+\citation{cao2006denstream}
+\bibstyle{unsrt}
 \bibdata{references}
-\bibcite{blei2003lda}{1}
-\bibcite{reimers2019sbert}{2}
-\bibcite{ankerst1999optics}{3}
-\bibcite{campello2013hdbscan}{4}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces 24-hour UTC post volume, rolling averages, baseline $Z$-scores, and change-points (red triangles) for (a) \texttt  {topic\_0004} ($n=60$, max $Z=7.37$, 9 change-points) and (b) \texttt  {topic\_0010} ($n=23$, 100\% \texttt  {space} purity, max $Z=3.58$, 9 change-points).}}{7}{figure.6}\protected@file@percent }
-\newlabel{fig6:trends}{{6}{7}{24-hour UTC post volume, rolling averages, baseline $Z$-scores, and change-points (red triangles) for (a) \texttt {topic\_0004} ($n=60$, max $Z=7.37$, 9 change-points) and (b) \texttt {topic\_0010} ($n=23$, 100\% \texttt {space} purity, max $Z=3.58$, 9 change-points)}{figure.6}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Automated Tests, Human Rubric, and Dashboard}{7}{subsection.5.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Challenges, Limitations, and Future Work}{7}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Noise vs.\ Purity and Current Limitations}{7}{subsection.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Future Improvements}{7}{subsection.6.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{7}{section.7}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{7}{section*.2}\protected@file@percent }
-\bibcite{grootendorst2022bertopic}{5}
-\bibcite{cao2006denstream}{6}
-\bibcite{wang2020minilm}{7}
-\bibcite{grootendorst2020keybert}{8}
-\bibcite{carbonell1998mmr}{9}
-\bibcite{pgvector2024}{10}
-\bibcite{malkov2020hnsw}{11}
-\bibcite{page1954cusum}{12}
-\bibcite{devlin2019bert}{13}
-\bibcite{ester1996dbscan}{14}
-\bibcite{aggarwal2003clustream}{15}
-\bibcite{kleinberg2003bursty}{16}
-\bibcite{basseville1993abrupt}{17}
-\bibcite{google2024colab}{18}
-\bibcite{ramirez2018fastapi}{19}
-\bibcite{pedregosa2011sklearn}{20}
-\bibcite{rousseeuw1987silhouette}{21}
-\bibcite{davies1979dbi}{22}
-\bibcite{hubert1985ari}{23}
-\bibcite{strehl2002nmi}{24}
-\bibcite{antigravity2026ai}{25}
-\gdef \@abspage@last{8}
+\bibcite{reimers2019sbert}{{1}{}{{}}{{}}}
+\bibcite{cao2006denstream}{{2}{}{{}}{{}}}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Causal 24-hour UTC daily post volume versus rolling baseline average for (a) \texttt  {topic\_0004} ($n=60$, sudden surge to $33$ posts, peak $Z=7.37$) and (b) \texttt  {topic\_0010} ($n=23$, $100\%$ \texttt  {space} purity, recurring moderate waves, peak $Z=3.58$). Orange bars highlight key surge windows.}}{7}{figure.caption.11}\protected@file@percent }
+\newlabel{fig6:trends}{{6}{7}{Causal 24-hour UTC daily post volume versus rolling baseline average for (a) \texttt {topic\_0004} ($n=60$, sudden surge to $33$ posts, peak $Z=7.37$) and (b) \texttt {topic\_0010} ($n=23$, $100\%$ \texttt {space} purity, recurring moderate waves, peak $Z=3.58$). Orange bars highlight key surge windows}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{7}{section.7}\protected@file@percent }
+\gdef \@abspage@last{7}

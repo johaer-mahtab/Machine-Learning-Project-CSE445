@@ -1,31 +1,47 @@
-\documentclass[10pt,conference,twoside]{IEEEtran}
+\documentclass[9pt,twocolumn]{extarticle}
 
-% Core typography, math, and graphics packages
+% Page geometry: tight academic journal margins, narrow column gap, clear header space
+\usepackage[top=0.72in,bottom=0.72in,left=0.58in,right=0.58in,headheight=22pt,headsep=10pt,footskip=20pt]{geometry}
+\setlength{\columnsep}{0.20in}
+
+% Typography: Times-like serif across body, headings, math, tables, and captions
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
 \usepackage{microtype}
-\usepackage{cite}
-\usepackage{amsmath,amssymb}
+\emergencystretch=1.5em
+
+% Hierarchical bold Arabic section and subsection headings
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\fontsize{10.5}{12.5}\selectfont\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\fontsize{9.4}{11.2}\selectfont\bfseries}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 1.5pt}{3.2pt plus 1pt minus 0.5pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1.5pt minus 1pt}{2.2pt plus 0.8pt minus 0.5pt}
+
+% Graphics, tables, lists, algorithms, headers, and column balancing
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{multirow}
 \usepackage{tabularx}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=period]{caption}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{fancyhdr}
+\usepackage{placeins}
 \usepackage{balance}
-\usepackage[hidelinks]{hyperref}
+
+% Inline blue numeric citations and hyperlinks
+\usepackage[numbers,sort&compress]{natbib}
+\setlength{\bibsep}{2.5pt plus 0.5pt}
+\renewcommand{\bibfont}{\footnotesize}
+\definecolor{citeblue}{HTML}{1A4F8B}
+\usepackage[colorlinks=true,citecolor=citeblue,linkcolor=citeblue,urlcolor=citeblue]{hyperref}
 
 \graphicspath{{figures/}}
 
-% Header & page geometry tuning so the mandatory first-page course/group header
-% sits cleanly above the top margin without colliding with the title block.
-\setlength{\headheight}{24pt}
-\setlength{\headsep}{12pt}
-\addtolength{\topmargin}{-10pt}
-
+% Header styles: mandatory CSE445 group block on page 1, running title on pages 2+
 \fancypagestyle{firstpage}{%
   \fancyhf{}%
   \fancyhead[L]{\footnotesize\textbf{Course:} CSE445 (Section 7) \quad|\quad \textbf{Project Group:} 9\\
@@ -37,132 +53,161 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[LE]{\footnotesize CSE445 (Section 7) --- Project Group 9}
-\fancyhead[RO]{\footnotesize Dynamic Social Media Topic Clustering \& Emerging Trend Detection}
+\fancyhead[L]{\footnotesize CSE445 (Section 7) --- Project Group 9}
+\fancyhead[R]{\footnotesize Dynamic Social Media Topic Clustering \& Emerging Trend Detection}
 \fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
 
-% Compact display math & float spacing for crisp IEEE 8-page double-column layout
+% Compact math & float spacing
 \setlength{\abovedisplayskip}{4pt plus 1.5pt minus 1.5pt}
 \setlength{\belowdisplayskip}{4pt plus 1.5pt minus 1.5pt}
 \setlength{\textfloatsep}{6pt plus 1.5pt minus 1.5pt}
 \setlength{\dbltextfloatsep}{6pt plus 1.5pt minus 1.5pt}
 \setlength{\floatsep}{5pt plus 1.5pt minus 1.5pt}
 \setlength{\dblfloatsep}{5pt plus 1.5pt minus 1.5pt}
-\emergencystretch=1.5em
 
 \begin{document}
 
-\title{Dynamic Social Media Topic Clustering and Emerging Trend Detection Using Incremental DenStream and Time-Series Analysis}
-
-\author{%
-\IEEEauthorblockN{Johaer Mahtab Prodhan \quad and \quad Abidjan Hossain Iqra}
-\IEEEauthorblockA{Student IDs: 241 3537 642, \; 232 2440 642\\
-CSE445 (Section 7) --- Project Group 9}%
+\twocolumn[{%
+\begin{@twocolumnfalse}
+\begin{center}
+  {\fontsize{14.5}{17.5}\selectfont\bfseries Dynamic Social Media Topic Clustering and Emerging Trend Detection Using Incremental DenStream and Time-Series Analysis\par}
+  \vspace{0.55em}
+  {\fontsize{10}{12}\selectfont Johaer Mahtab Prodhan \quad and \quad Abidjan Hossain Iqra\par}
+  \vspace{0.2em}
+  {\footnotesize Student IDs: 241 3537 642, \; 232 2440 642 \quad|\quad CSE445 (Section 7), Project Group 9\par}
+\end{center}
+\vspace{0.35em}
+\noindent\makebox[\textwidth][c]{%
+\begin{minipage}{0.84\textwidth}
+\rule{\linewidth}{0.5pt}\par\vspace{0.45em}
+{\centering\textbf{Abstract}\par\vspace{0.35em}}
+\noindent Social media streams evolve continuously: new discussions emerge, existing threads split or merge, and older topics subside amid high volumes of off-topic chatter. Analyzing these dynamics requires clustering posts incrementally without fixing the number of topics in advance, maintaining persistent topic identities over time, and separating genuine activity surges from isolated spikes or steady background volume. We present an end-to-end streaming pipeline that encodes short posts into L2-normalized \texttt{all-MiniLM-L6-v2} embeddings and clusters them chronologically with an adapted DenStream algorithm. To prevent distinct topics from collapsing in 384 dimensions, we project micro-cluster centers back onto the unit sphere prior to macro-clustering. A four-signal tracker preserves topic lineage, topic-scoped KeyBERT with selective LLM refinement generates readable labels, PostgreSQL+\texttt{pgvector} supports mid-stream recovery, and an independent time-series engine detects emerging and trending surges. On 500 Reddit posts spanning five communities over 36.8 days, the pipeline achieves 90.15\% subreddit purity, tracks 26 evolution events, recovers mid-stream state identically, and filters transient spikes from sustained trends.\par
+\vspace{0.35em}
+\noindent{\footnotesize\textbf{Keywords:} Stream clustering, DenStream, Sentence-BERT, topic tracking, emerging trend detection, CUSUM, pgvector.\par}
+\vspace{0.35em}
+\rule{\linewidth}{0.5pt}
+\end{minipage}%
 }
-
-\maketitle
+\vspace{0.75em}
+\end{@twocolumnfalse}
+}]
 \thispagestyle{firstpage}
 
-\begin{abstract}
-Social media conversations change quickly: new topics appear, active discussions split or merge, and older threads fade out. Traditional topic models like LDA need to see the entire dataset at once and require picking the number of topics ahead of time, while standard density-based clustering methods struggle when posts arrive as a stream. In this project, we built a complete 14-stage pipeline that discovers topics from streaming posts and tracks emerging trends separately from noise. Our system converts each post into a 384-dimensional L2-normalized Sentence-BERT (\texttt{all-MiniLM-L6-v2}) vector, groups posts incrementally using an adapted DenStream algorithm, keeps consistent topic IDs across runs with a four-signal matcher, generates readable labels with topic-scoped KeyBERT and triggered LLM calls, stores all vectors and cluster states in PostgreSQL+\texttt{pgvector} for crash recovery, and runs an independent time-series trend engine. A key fix in our design is normalizing DenStream micro-cluster centers back to unit length before macro-clustering, which stops distinct topics from collapsing together in 384 dimensions. Tested on 500 Reddit posts spanning five communities over 36.8 days, the pipeline discovers clean, well-balanced topics (90.15\% domain purity), tracks topic continuations and merges, resumes mid-stream without losing state, and flags sustained activity surges while ignoring one-off spikes and steady chatter through an interactive FastAPI dashboard.
-\end{abstract}
-
-\begin{IEEEkeywords}
-Stream clustering, DenStream, Sentence-BERT, topic tracking, emerging trend detection, CUSUM, pgvector.
-\end{IEEEkeywords}
-
 \section{Introduction}
-Social media platforms produce continuous streams of short, informal posts where discussions rise, change direction, merge with related conversations, and eventually go quiet. Organizing those posts into meaningful topics and spotting real emerging trends---without getting fooled by spam or one-off viral posts---is useful for media monitoring, public-interest analysis, and online community moderation. In building this system for CSE445, we ran into four practical problems that shaped our design choices:
+Online communities generate continuous streams of short, informal posts where discussions form, evolve, combine, and eventually subside. Automatically organizing such streams into coherent topics---and spotting genuine emerging surges without reacting to spam or isolated viral posts---is essential for public-interest monitoring, media analytics, and community moderation. Building a practical system for this setting exposes four coupled engineering and modeling challenges:
 
-First, short social media posts rarely share enough exact words for word-counting models like Latent Dirichlet Allocation (LDA)~\cite{blei2003lda} to work well, and LDA forces us to guess the number of topics $K$ in advance. Pre-trained Sentence-BERT (SBERT) models~\cite{reimers2019sbert} solve the word-overlap issue by turning sentences with similar meanings into nearby vectors, but standard clustering tools like OPTICS~\cite{ankerst1999optics}, HDBSCAN~\cite{campello2013hdbscan}, and BERTopic~\cite{grootendorst2022bertopic} run as batch jobs on a fixed dataset rather than updating incrementally as new posts arrive.
+First, short social posts (a median of 13 words in our dataset) rarely share enough identical keywords for lexical co-occurrence methods to group paraphrases reliably, and the number of active topics $K$ changes continuously over time. Dense semantic embeddings from Sentence-BERT (SBERT)~\cite{reimers2019sbert} using the distilled \texttt{all-MiniLM-L6-v2} backbone capture meaning even when exact wording differs, yet standard batch density tools such as OPTICS and HDBSCAN must re-scan the entire dataset whenever new posts arrive.
 
-Second, DenStream~\cite{cao2006denstream} was designed for stream clustering with noise, so it fits our streaming goal naturally. However, DenStream was originally tested on low-dimensional data ($d \le 20$). When we move to 384-dimensional SBERT vectors, two subtle issues appear: Euclidean distances become tightly bunched, and average cluster centers ($c = CF^1 / w$) shrink inside the unit sphere, making unrelated clusters look closer than they really are during macro-clustering.
+Second, incremental density stream clustering via DenStream~\cite{cao2006denstream} naturally handles arriving posts, outlier chatter, and temporal forgetting without fixing $K$. However, DenStream was designed for low-dimensional data. Moving to 384-dimensional L2-normalized SBERT vectors introduces a geometric pitfall: averaging vectors inside a radius-bounded micro-cluster pulls its center inside the unit sphere, shrinking Euclidean distances between completely unrelated clusters and causing macro-clustering to collapse distinct topics together.
 
-Third, each time DenStream creates macro-clusters, their temporary IDs change. If we want to follow a topic over weeks---or know when a topic splits, merges, or wakes up after being quiet---we need a separate tracking layer. Calling a Large Language Model (LLM) on every new post would also be slow and expensive, so labeling must happen only when a topic is new or changes noticeably.
+Third, DenStream macro-clusters are rebuilt periodically with fresh temporary IDs. Following a topic over weeks---detecting continuations, splits, merges, and reactivations---requires a persistent identity layer. At the same time, querying a Large Language Model (LLM) on every post or pass is slow and expensive, so labeling should rely on fast local phrase extraction and trigger LLM calls only when a topic is new or shifts materially.
 
-Fourth, mixing clustering mechanics with trend detection creates false alarms: a single noisy post spike or a steady high-volume topic can easily look ``trending'' if we only watch raw cluster size. Trend detection needs its own time-window pipeline that judges each topic against its own past activity.
+Fourth, coupling trend detection to clustering internals mixes semantic grouping with temporal burstiness: an unverified outlier cluster or a steady high-volume topic with low variance can easily trigger false alarms. Trend scoring must operate independently on persistent topics and judge each topic strictly against its own causal history.
 
-To solve these four problems cleanly, our project delivers:
+In response, our system makes four concrete contributions:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{384-D Incremental DenStream:} We implemented all eight mechanisms of DenStream~\cite{cao2006denstream} on L2-normalized SBERT embeddings~\cite{reimers2019sbert,wang2020minilm}, adding radius clamping and unit-center normalization before offline DBSCAN macro-clustering so topics stay cleanly separated.
-    \item \textbf{Consistent Topic Tracking:} We match temporary macro-clusters to persistent topic IDs using four signals (centroid similarity, keyword overlap, shared posts/micro-clusters, and time gap), allowing us to log continuations, splits, merges, and reactivations.
-    \item \textbf{Smart Labeling and Crash-Safe Storage:} We run KeyBERT~\cite{grootendorst2020keybert} with Maximal Marginal Relevance (MMR)~\cite{carbonell1998mmr} inside each topic, trigger LLM labels only on meaningful changes, and save vectors and exact $CF^1$/$CF^2$ statistics in PostgreSQL+\texttt{pgvector}~\cite{pgvector2024,malkov2020hnsw} with a JSON fallback.
-    \item \textbf{Independent Trend Detection Engine:} We built a standalone time-series module using rolling averages, smoothed growth rates, Poisson-floored $Z$-scores, and CUSUM~\cite{page1954cusum} change-points to classify topics into five states, backed by automated edge-case checks and an interactive dashboard.
+    \item \textbf{384-D Incremental DenStream:} We implement incremental DenStream~\cite{cao2006denstream} on L2-normalized \texttt{all-MiniLM-L6-v2} vectors~\cite{reimers2019sbert}, adding radius zero-clamping and unit-center projection before offline DBSCAN macro-clustering to prevent high-dimensional collapse.
+    \item \textbf{Four-Signal Topic Tracking:} We match temporary macro-clusters to persistent topic IDs using centroid cosine, keyword overlap, blended post/micro-cluster composition, and temporal continuity, logging continuations, splits, merges, and dormant reactivations.
+    \item \textbf{Topic-Scoped KeyBERT and Crash-Safe Storage:} We extract diverse 1--3 word phrases via KeyBERT with Maximal Marginal Relevance (MMR), trigger LLM refinement selectively, and persist vectors plus double-precision cluster summaries in PostgreSQL+\texttt{pgvector} with a JSON fallback.
+    \item \textbf{Decoupled Causal Trend Engine:} We evaluate persistent topic time series using rolling averages, smoothed growth, Poisson-floored $Z$-scores, and two-sided CUSUM inside a priority-ordered five-state classifier, surfaced through a two-view FastAPI dashboard.
 \end{enumerate}
 
-\section{Background and Motivation}
-\subsection{From Word Counts to Neural Topic Pipelines}
-Traditional models like LDA~\cite{blei2003lda} treat documents as bags of words, which struggles on 10--20 word social posts and cannot grow $K$ dynamically. Transformers such as BERT~\cite{devlin2019bert} and Siamese Sentence-BERT~\cite{reimers2019sbert} fix this by encoding meaning into dense vectors, while distilled MiniLM~\cite{wang2020minilm} keeps vectors small (384 dimensions) and fast to compute. Tools like BERTopic~\cite{grootendorst2022bertopic} pair SBERT with HDBSCAN~\cite{campello2013hdbscan}, and KeyBERT~\cite{grootendorst2020keybert} uses MMR~\cite{carbonell1998mmr} to pick diverse keywords. We built on these ideas---using MiniLM and KeyBERT---but replaced static batch clustering with an incremental streaming pipeline so topics update chronologically without re-running everything from scratch.
+\section{Problem Motivation and Model Selection}
+Every core component in our pipeline was selected to solve a specific failure mode of short-text social streams rather than assembling a generic model stack:
 
-\subsection{Why Stream Clustering and Why DenStream}
-Density-based algorithms like DBSCAN~\cite{ester1996dbscan}, OPTICS~\cite{ankerst1999optics}, and HDBSCAN~\cite{campello2013hdbscan} find clusters of arbitrary shape and treat sparse posts as noise instead of forcing every post into a cluster like $k$-means. Because they are batch algorithms, though, they must re-scan the whole dataset whenever new posts arrive. Stream algorithms such as CluStream~\cite{aggarwal2003clustream} summarize incoming data into micro-clusters, and DenStream~\cite{cao2006denstream} improves on that by separating dense \emph{potential} micro-clusters from sparse \emph{outlier} micro-clusters and fading old posts with exponential decay ($2^{-\lambda \Delta t}$). We chose DenStream because it naturally handles noisy social media chatter and forgets stale topics over time, then adapted its geometry for 384-D normalized SBERT embeddings and compared it against OPTICS and HDBSCAN.
+\subsection{Why \texttt{all-MiniLM-L6-v2} for Short Posts}
+With a median length of just 13 words, two Reddit posts covering the same news event often share almost no overlapping non-stopword tokens. Word-frequency pipelines miss these paraphrases unless corpus-wide co-occurrence is dense. Siamese SBERT~\cite{reimers2019sbert} encodes full sentence meaning into a fixed vector space where cosine similarity tracks topical relatedness. We selected \texttt{all-MiniLM-L6-v2} because its distilled 384-dimensional representation preserves semantic separation while remaining compact enough for fast GPU encoding, real-time nearest-cluster lookups, and lightweight \texttt{VECTOR(384)} indexing.
 
-\subsection{Tracking Topic Evolution and Detecting Trends}
-In streaming text, a topic's identity and its popularity are two different questions. Earlier burst detectors like Kleinberg's automaton~\cite{kleinberg2003bursty} model arrival rates, while statistical change-point tools like Page's CUSUM~\cite{page1954cusum} and sliding-window shift tests~\cite{basseville1993abrupt} flag sudden jumps or drops. However, watching raw cluster counts directly can mistake a one-day spam burst or normal traffic on a huge topic for a real trend. For that reason, we kept trend detection completely separate from DenStream and required multi-window persistence and baseline normalization.
+\subsection{Why DenStream Over Batch Clustering}
+Social media streams require two properties at once: tolerance for off-topic chatter (so noisy posts are not forced into valid topics) and chronological updates (so old discussions decay naturally as new ones form). We briefly evaluated batch OPTICS and HDBSCAN as offline baselines in Section~\ref{sec:exp_comp}, but both require the full similarity structure in memory and must re-cluster from scratch when new posts arrive. DenStream~\cite{cao2006denstream} maintains compact \emph{potential} micro-clusters ($p$-MCs) for dense themes and \emph{outlier} micro-clusters ($o$-MCs) for sparse chatter, updating summaries in $O(1)$ per post and fading inactive threads with exponential decay $2^{-\lambda \Delta t}$. Adapting its macro-clustering step to project 384-D centers back onto the unit sphere gives us both true streaming execution and clean topic separation.
 
-\section{System Pipeline, Dataset, and Storage Choices}
+\subsection{Why KeyBERT + Selective LLM Labeling}
+Topic labels must reflect actual post content without incurring per-post LLM latency or API cost. Running KeyBERT strictly within each topic's own posts and centroid produces grounded, deterministic keyphrases offline. An LLM provider is invoked only when a topic first appears, undergoes a major split or merge, or experiences substantial semantic or keyword drift.
+
+\subsection{Why Trend Detection Is Decoupled}
+If trend scoring reads raw micro-cluster weights or $o$-MCs directly, a sudden burst of 10 spam posts or normal daily fluctuations on a large topic can be misclassified as an emerging trend. Decoupling the trend engine---allowing it to consume only confirmed persistent topic IDs and post timestamps---ensures that clustering noise never leaks into trend alerts, and lets us pair causal rolling baselines with CUSUM change-point detection cleanly.
+
+\section{System Pipeline, Dataset, and Storage}
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.95\textwidth]{fig1_architecture.pdf}
-    \caption{Our 14-stage project pipeline. Streaming clustering, topic tracking, and labeling (Stages 1--9) save embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic history to PostgreSQL+\texttt{pgvector} (Stage 10). The independent trend engine (Stages 11--13) reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard (Stage 14).}
+    \caption{End-to-end streaming architecture. Ingestion, \texttt{all-MiniLM-L6-v2} encoding, incremental DenStream, four-signal topic tracking, and KeyBERT/LLM labeling persist embeddings, exact $CF^1$/$CF^2$ micro-clusters, and topic lineage in PostgreSQL+\texttt{pgvector}. The independent trend engine reads only persistent topics and post timestamps before serving the FastAPI backend and dashboard.}
     \label{fig1:arch}
 \end{figure*}
 
-\subsection{End-to-End 14-Stage Pipeline}
-Fig.~\ref{fig1:arch} shows our 14-stage pipeline written in Python 3.13. Every stage passes data using strict Pydantic v2 schemas (\texttt{src/schemas.py}) so modules stay cleanly separated and easy to swap or test:
+\subsection{End-to-End Architecture}
+Fig.~\ref{fig1:arch} summarizes our Python 3.13 pipeline. Strict Pydantic v2 schemas (\texttt{src/schemas.py}) decouple each module so components can be tested and swapped independently:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Ingestion \& Cleaning (Stages 1--2):} A generic \texttt{BaseDataSource} interface (\texttt{CSVLoader}) reads posts into unique IDs (\texttt{"reddit:<id>"}). We strip URLs to remove link noise, but \emph{keep} hashtags and \texttt{@} mentions because they often carry key topic entities. We also save both raw and cleaned text, remove exact/normalized duplicates via SHA-256 hashes, and standardize all times to UTC.
-    \item \textbf{Embeddings on Colab T4 (Stage 3):} Rather than encoding slowly on a local CPU, we run \texttt{all-MiniLM-L6-v2} on a Google Colab T4 GPU~\cite{google2024colab} and cache the 384-D \texttt{float32} vectors locally in \texttt{posts\_embeddings.npz} for fast repeatable runs.
-    \item \textbf{DenStream \& Topic Tracking (Stages 4--7):} Posts feed into DenStream in timestamp order. Every 100 posts, offline macro-clustering emits candidate clusters, which \texttt{TopicTracker} links to persistent topic IDs (\texttt{continuation}, \texttt{split}, \texttt{merge}).
-    \item \textbf{Labeling \& Storage (Stages 8--10):} Topic-scoped KeyBERT~\cite{grootendorst2020keybert} and triggered LLM calls name each topic, while PostgreSQL+\texttt{pgvector}~\cite{pgvector2024} stores vectors, exact micro-cluster stats, and progress checkpoints.
-    \item \textbf{Trend Engine \& Dashboard (Stages 11--14):} An independent time-series module buckets posts into 24-hour UTC windows, scores four trend indicators, assigns five lifecycle states, and serves a FastAPI~\cite{ramirez2018fastapi} REST API and HTML/SVG dashboard.
+    \item \textbf{Ingestion \& Cleaning:} A generic \texttt{BaseDataSource} interface (\texttt{CSVLoader}) assigns deterministic IDs (\texttt{"reddit:<id>"}), strips URLs while preserving hashtags and \texttt{@} mentions that carry topical entities, stores both raw and cleaned text, removes exact and normalized duplicates via SHA-256 hashes, and converts timestamps to UTC.
+    \item \textbf{SBERT Encoding:} All posts are encoded with \texttt{all-MiniLM-L6-v2} on a Google Colab T4 GPU and cached locally as 384-D \texttt{float32} arrays in \texttt{artifacts/posts\_embeddings.npz} for reproducible evaluation.
+    \item \textbf{DenStream \& Topic Tracking:} Posts stream into DenStream in chronological order. Every 100 posts, offline macro-clustering emits candidate clusters that \texttt{TopicTracker} links to persistent topic IDs (\texttt{continuation}, \texttt{split}, \texttt{merge}, or \texttt{reactivation}).
+    \item \textbf{Labeling \& Persistence:} Topic-scoped KeyBERT and triggered LLM refinement label each topic, while PostgreSQL+\texttt{pgvector} checkpoints vectors, exact micro-cluster statistics, and progress state.
+    \item \textbf{Trend Engine \& Serving:} An independent time-series analyzer buckets persistent topics into 24-hour UTC windows, computes four causal indicators, assigns five lifecycle states, and serves a FastAPI REST API and interactive HTML/SVG dashboard.
 \end{itemize}
 
-\subsection{Dataset Profile and Storage Choices}
-We evaluate the pipeline on \texttt{data/posts.csv}, which holds $N=500$ Reddit posts evenly split across five subreddits (\texttt{gaming}, \texttt{movies}, \texttt{science}, \texttt{space}, and \texttt{sports}; 100 posts each). Timestamps run from \texttt{2026-09-15T16:14:09Z} to \texttt{2026-10-22T10:43:00Z} (36.77 days / 882.48 hours). Posts are short---12 to 300 characters (median 77.0 chars, 13.0 words)---with engagement scores from 0 to 30,213 (median 271.0). The dataset has zero empty texts and zero exact duplicates, but \textbf{2 rows are missing timestamps}. Instead of dropping those posts and losing data, we impute them with the median stream timestamp (\texttt{impute\_median}) and tag them with \texttt{timestamp\_imputed=True} so the stream clock stays accurate and transparent.
+\subsection{Dataset Profile and Storage Design}
+We evaluate the system on \texttt{data/posts.csv}, containing $N=500$ Reddit posts evenly balanced across five subreddits (\texttt{gaming}, \texttt{movies}, \texttt{science}, \texttt{space}, and \texttt{sports}; 100 posts each). Timestamps span 36.77 days (882.48 hours) from \texttt{2026-09-15T16:14:09Z} to \texttt{2026-10-22T10:43:00Z}. Posts range from 12 to 300 characters (median 77.0 characters, 13.0 words) with engagement scores between 0 and 30,213 (median 271.0). There are zero empty texts and zero exact duplicates, while \textbf{2 rows lack timestamps}. Rather than discarding those posts, we apply median stream-timestamp imputation (\texttt{impute\_median}) and record \texttt{timestamp\_imputed=True} for full auditability.
 
-For persistence, we chose a single PostgreSQL 16 database with \texttt{pgvector}~\cite{pgvector2024} (\texttt{001\_init.sql}) rather than managing separate SQL and vector databases. Six tables (\texttt{topics}, \texttt{posts}, \texttt{micro\_clusters}, \texttt{topic\_activity}, \texttt{topic\_evolution}, \texttt{pipeline\_state}) hold everything, with HNSW cosine indexes~\cite{malkov2020hnsw} ($m=16$, $ef_{\text{construction}}=64$) on the three \texttt{VECTOR(384)} columns and B-tree indexes on timestamps and keys. Saving double-precision \texttt{cf1}, \texttt{cf2}, \texttt{cf2\_vec}, \texttt{weight}, and \texttt{post\_ids} lets DenStream resume mid-stream after a crash without re-processing earlier posts. When Docker/PostgreSQL is not running, the pipeline automatically falls back to \texttt{InMemoryRepository} plus atomic JSON snapshots so everything still runs locally.
+For persistence, we consolidate relational metadata and vector storage inside a single PostgreSQL 16 instance using \texttt{pgvector} (\texttt{001\_init.sql}) rather than synchronizing two separate databases. Six tables---\texttt{topics}, \texttt{posts}, \texttt{micro\_clusters}, \texttt{topic\_activity}, \texttt{topic\_evolution}, and \texttt{pipeline\_state}---store all state, indexed by HNSW cosine indexes ($m=16$, $ef_{\text{construction}}=64$) on three \texttt{VECTOR(384)} columns and B-tree indexes on keys and timestamps. Storing double-precision \texttt{cf1}, \texttt{cf2}, \texttt{cf2\_vec}, \texttt{weight}, and \texttt{post\_ids} allows DenStream to recover mid-stream without reprocessing prior posts. When PostgreSQL is unavailable, the pipeline falls back seamlessly to \texttt{InMemoryRepository} with atomic JSON snapshots.
 
 \section{Design Choices and Methodology}
+
 \subsection{SBERT Embeddings and Unit-Sphere Geometry}
-We chose Sentence-BERT (\texttt{all-MiniLM-L6-v2})~\cite{reimers2019sbert,wang2020minilm} because it gives strong semantic accuracy in a compact 384-dimensional vector and encodes all 500 posts in 15.45 seconds on a T4 GPU. Every vector is L2-normalized ($\|\mathbf{e}_i\|_2 = 1$). \textbf{Why normalize?} On a unit sphere, straight-line Euclidean distance becomes an exact monotonic function of cosine similarity:
+Every post text is mapped by \texttt{all-MiniLM-L6-v2}~\cite{reimers2019sbert} to an embedding and normalized to unit Euclidean length, $\|\mathbf{u}\|_2 = \|\mathbf{v}\|_2 = 1$. Normalizing onto the unit hypersphere $S^{383}$ is essential because it binds Euclidean distance directly to cosine similarity:
 \begin{equation}
-    \|\mathbf{u} - \mathbf{v}\|_2 = \sqrt{2\bigl(1 - \cos(\mathbf{u}, \mathbf{v})\bigr)} \in [0, 2].
+    \|\mathbf{u} - \mathbf{v}\|_2 = \sqrt{\|\mathbf{u}\|_2^2 + \|\mathbf{v}\|_2^2 - 2\mathbf{u}^\top\mathbf{v}} = \sqrt{2\bigl(1 - \cos(\mathbf{u}, \mathbf{v})\bigr)} \in [0, 2],
     \label{eq:chordal}
 \end{equation}
-This lets us keep DenStream's standard Euclidean Cluster Feature math while actually clustering by cosine semantic similarity. Checking \texttt{posts\_embeddings.npz} (Fig.~\ref{fig2:geom}(a)) confirms that posts from the same subreddit have $4.0\times$ higher average cosine similarity ($0.1354$, median $0.1282$) than posts from different subreddits ($0.0336$, median $0.0265$). A 2D cosine t-SNE plot (Fig.~\ref{fig2:geom}(b)) shows clear clusters per community alongside natural cross-topic bridges (such as sci-fi movies near space, or video game adaptations near movies).
+where $\mathbf{u}, \mathbf{v} \in \mathbb{R}^{384}$ are unit post vectors and $\cos(\mathbf{u},\mathbf{v}) = \mathbf{u}^\top\mathbf{v}$. Because $\|\mathbf{u}-\mathbf{v}\|_2$ decreases monotonically as $\cos(\mathbf{u},\mathbf{v})$ increases, DenStream can maintain standard additive Euclidean Cluster Features while actually partitioning posts by semantic angle.
+
+Empirical inspection of \texttt{posts\_embeddings.npz} in Fig.~\ref{fig2:geom}(a) confirms that same-subreddit post pairs exhibit $4.0\times$ higher average cosine similarity ($0.1354$, median $0.1282$) than cross-subreddit pairs ($0.0336$, median $0.0265$). A 2D cosine t-SNE projection (Fig.~\ref{fig2:geom}(b)) shows distinct community groupings alongside natural semantic bridges (such as science-fiction films near space discussions).
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.96\textwidth]{fig2_embedding_geometry.pdf}
-    \caption{Geometry of our 384-D SBERT embeddings ($N=500$). (a) Same-subreddit pairs have $4.0\times$ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our $\varepsilon=0.74$ micro-cluster radius ($\cos \approx 0.726$). (b) 2D cosine t-SNE plot colored by subreddit.}
+    \caption{Geometry of 384-D L2-normalized \texttt{all-MiniLM-L6-v2} embeddings ($N=500$). (a) Intra-subreddit pairs exhibit $4.0\times$ higher mean cosine similarity ($0.1354$) than cross-subreddit pairs ($0.0336$); the dashed line marks our calibrated micro-cluster radius $\varepsilon=0.74$ ($\cos \approx 0.726$). (b) 2D cosine t-SNE colored by subreddit.}
     \label{fig2:geom}
 \end{figure*}
 
-\subsection{Incremental DenStream and Fixing 384-D Collapse}
-Our clustering module (\texttt{src/clustering/}) implements all eight mechanisms of DenStream~\cite{cao2006denstream} in \texttt{float64} precision. Each micro-cluster $m$ tracks decayed weight $w$, linear sum $\mathbf{CF}^1$, and squared-norm sum $CF^2$ using real post timestamps (in UTC hours) rather than arrival counts, so quiet periods decay realistically:
+\subsection{Incremental DenStream and Preventing 384-D Collapse}
+Our clustering engine (\texttt{src/clustering/}) implements DenStream~\cite{cao2006denstream} in \texttt{float64} precision. To process an unbounded stream in constant memory and forget stale threads naturally across real wall-clock gaps, each micro-cluster $m$ stores three exponentially decayed summary statistics evaluated at current stream time $t$ (measured in UTC hours, not arrival index):
 \begin{align}
-    w(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)}, \quad
+    w(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)}, \qquad
     \mathbf{CF}^1(t) = \sum_{i \in m} 2^{-\lambda (t - t_i)} \mathbf{x}_i, \\
-    CF^2(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)} \|\mathbf{x}_i\|_2^2.
+    CF^2(t) &= \sum_{i \in m} 2^{-\lambda (t - t_i)} \|\mathbf{x}_i\|_2^2,
 \end{align}
-Because every normalized post has $\|\mathbf{x}_i\|_2^2 = 1$, we have $CF^2 / w = 1$, so the micro-cluster center $\mathbf{c} = \mathbf{CF}^1 / w$ and RMS radius simplify to:
+where $\mathbf{x}_i \in \mathbb{R}^{384}$ is post $i$'s unit vector, $t_i$ is its UTC timestamp in hours, and $\lambda > 0$ ($\text{h}^{-1}$) is the decay rate. Because these three quantities are linear in the exponential weights, advancing from time $t_{\text{prev}}$ to $t$ requires only multiplying $w$, $\mathbf{CF}^1$, and $CF^2$ by $2^{-\lambda(t - t_{\text{prev}})}$ and adding the new post---yielding $O(1)$ per-post updates without storing or rescanning past post vectors. Using UTC hours ensures that quiet nights or multi-day lulls decay topics consistently regardless of posting rate.
+
+From these summaries, the micro-cluster center is $\mathbf{c} = \mathbf{CF}^1 / w$, and its root-mean-square radius measures internal semantic spread. Since every normalized post satisfies $\|\mathbf{x}_i\|_2^2 = 1$, the weighted average squared norm simplifies exactly to $CF^2 / w = 1$, reducing the radius formula to:
 \begin{equation}
-    r = \sqrt{\max\!\left(0, \tfrac{CF^2}{w} - \|\mathbf{c}\|_2^2\right)}
-      = \sqrt{\max\!\left(0, 1 - \|\mathbf{c}\|_2^2\right)} \in [0, 1].
+    r = \sqrt{\max\!\left(0,\; \frac{CF^2}{w} - \|\mathbf{c}\|_2^2\right)}
+      = \sqrt{\max\!\left(0,\; 1 - \|\mathbf{c}\|_2^2\right)} \in [0, 1].
     \label{eq:radius}
 \end{equation}
-\textbf{Why clamp at zero?} On single-post micro-clusters, floating-point rounding can leave $1 - \|\mathbf{c}\|_2^2 \approx -10^{-7}$, which would cause \texttt{NaN} inside a square root without $\max(0, \cdot)$.
+The $\max(0, \cdot)$ clamp is a deliberate numerical guard: on single-post micro-clusters, \texttt{float32}-to-\texttt{float64} rounding can leave $1 - \|\mathbf{c}\|_2^2 \approx -10^{-7}$, which would produce \texttt{NaN} inside the square root and corrupt radius checks.
 
-We buffer the first $N_{\text{init}} = 40$ chronological posts to build initial radius-bounded ($r \le \varepsilon$) potential micro-clusters ($p$-MCs, $w \ge \beta\mu$) and outlier micro-clusters ($o$-MCs, $w < \beta\mu$). Each new post $\mathbf{p}$ tries to join the nearest $p$-MC ($r' \le \varepsilon$); if none fits, it tries the nearest $o$-MC (promoting it to $p$-MC once $w' \ge \beta\mu$); otherwise it starts a new $o$-MC. \textbf{Why enforce $\beta\mu > 1.0$?} Setting $\beta\mu = 0.4 \times 5.0 = 2.0$ guarantees that a single isolated post ($w=1$) can never immediately promote itself into a potential topic. Every $T_p = \lceil \frac{1}{\lambda} \log_2 \frac{\beta\mu}{\beta\mu - 1} \rceil$ hours ($T_p = 500.0\text{ h}$ at $\lambda = 0.002\text{ h}^{-1}$, half-life $20.8$ days), weak $p$-MCs ($w < \beta\mu$) are removed, and stale $o$-MCs past the grace period are removed when $w < \xi(t_c, t_0)$:
+\paragraph{Online Maintenance and Pruning.}
+After initializing radius-bounded ($r \le \varepsilon$) micro-clusters on the first $N_{\text{init}} = 40$ chronological posts, each incoming post $\mathbf{p}$ at time $t$ tries to merge into the nearest \emph{potential} micro-cluster ($p$-MC, weight $w \ge \beta\mu$) if the updated radius stays within $r' \le \varepsilon$. If none fits, $\mathbf{p}$ tries the nearest \emph{outlier} micro-cluster ($o$-MC, $w < \beta\mu$), promoting it to $\mathcal{P}$ once $w' \ge \beta\mu$; otherwise $\mathbf{p}$ initializes a new $o$-MC in $\mathcal{O}$.
+
+We enforce $\beta\mu > 1.0$ (specifically $\beta\mu = 0.4 \times 5.0 = 2.0$) so that a single isolated post ($w=1$) can never immediately promote itself into a potential topic; at least two nearby posts must corroborate it before decay. Every $T_p = \lceil \frac{1}{\lambda}\log_2(\frac{\beta\mu}{\beta\mu - 1}) \rceil$ hours ($T_p = 500.0\text{ h}$ at $\lambda = 0.002\text{ h}^{-1}$, corresponding to a half-life of $1/\lambda = 500\text{ h} \approx 20.8\text{ days}$), pruning removes any $p$-MC whose decayed weight fell below $\beta\mu$. Meanwhile, an $o$-MC created at time $t_0$ is pruned at time $t_c$ if its weight drops below the lower-bound growth threshold $\xi(t_c, t_0)$:
 \begin{equation}
-    \xi(t_c, t_0) = \frac{2^{-\lambda (t_c - t_0 + T_p)} - 1}{2^{-\lambda T_p} - 1}.
+    \xi(t_c, t_0) = \frac{2^{-\lambda (t_c - t_0 + T_p)} - 1}{2^{-\lambda T_p} - 1},
     \label{eq:xi}
 \end{equation}
+where $t_c - t_0$ is the $o$-MC's age. Intuitively, $\xi(t_c, t_0)$ grows smoothly from $0$ toward $1$: it grants newly created $o$-MCs a fair grace period to attract a second post, while clearing abandoned noise once it fails to keep pace with decay.
 
-\textbf{Why we normalize centers before macro-clustering:} During offline DBSCAN over $p$-MCs (never $o$-MCs), raw centers have length $\|\mathbf{c}\|_2 = \sqrt{1 - r^2} < 1$. In 384 dimensions, two completely unrelated clusters with radius $r = 0.72$ have $\|\mathbf{c}\|_2 \approx 0.694$, which shrinks the Euclidean distance between them from $\sqrt{2} \approx 1.414$ down to $0.981$---causing unrelated topics to merge into one giant cluster! Projecting each $p$-MC center back to the unit sphere ($\hat{\mathbf{c}} = \mathbf{c} / \|\mathbf{c}\|_2$) before weighted DBSCAN ($\varepsilon_{\text{macro}} = \alpha_{\text{macro}}\varepsilon$, neighborhood weight $\ge w_{\min}$) restores true angular separation~\eqref{eq:chordal}. Algorithm~\ref{alg:denstream} summarizes the full loop.
+\paragraph{Why 384-D Center Shrinkage Collapses Topics---and Our Fix.}
+Every $100$ posts, offline weighted DBSCAN macro-clustering groups $p$-MCs (never $o$-MCs) into topic-level macro-clusters. Here a subtle high-dimensional pathology arises. Rearranging Eq.~\eqref{eq:radius} shows that any micro-cluster with non-zero radius $r > 0$ has a shrunk center norm:
+\begin{equation}
+    \|\mathbf{c}\|_2 = \sqrt{1 - r^2} < 1.
+\end{equation}
+In 384 dimensions, posts inside a topic spread across many near-orthogonal semantic directions, so their average vector $\mathbf{c}$ pulls sharply inward toward the origin. Consider two completely unrelated, orthogonal micro-clusters ($\mathbf{c}_1^\top \mathbf{c}_2 = 0$) each with radius $r = 0.72$. Their center norms shrink to $\|\mathbf{c}_1\|_2 = \|\mathbf{c}_2\|_2 = \sqrt{1 - 0.72^2} \approx 0.694$. On the unit sphere, orthogonal topics are separated by chordal distance $\sqrt{2} \approx 1.414$; yet their shrunk raw centers sit at Euclidean distance
+\begin{equation}
+    \|\mathbf{c}_1 - \mathbf{c}_2\|_2 = \sqrt{\|\mathbf{c}_1\|_2^2 + \|\mathbf{c}_2\|_2^2} = \sqrt{2(1 - 0.72^2)} \approx 0.981.
+\end{equation}
+Because macro-clustering uses $\varepsilon_{\text{macro}} = \alpha_{\text{macro}}\varepsilon$ (e.g., $1.32 \times 0.74 = 0.977$), shrunk centers of orthogonal topics fall right on the reachability boundary, letting DBSCAN chain completely unrelated themes into one degenerate mega-cluster. Projecting every $p$-MC center back onto the unit sphere ($\hat{\mathbf{c}}_k = \mathbf{c}_k / \|\mathbf{c}_k\|_2$) immediately before weighted DBSCAN (neighborhood radius $\alpha_{\text{macro}}\varepsilon$, weight $\ge w_{\min}$) restores true unit-sphere chordal distances via Eq.~\eqref{eq:chordal} ($\sqrt{2} \approx 1.414$ for orthogonal topics) and keeps topics cleanly separated. Algorithm~\ref{alg:denstream} summarizes the complete loop.
 
 \begin{algorithm}[t]
 \caption{Incremental DenStream with Unit-Center Macro-Clustering}
@@ -170,7 +215,7 @@ We buffer the first $N_{\text{init}} = 40$ chronological posts to build initial 
 \footnotesize
 \begin{algorithmic}[1]
 \Require Chronological stream $\{(\mathbf{x}_i, t_i)\}$, $\varepsilon$, $\beta$, $\mu$, $\lambda$, $\alpha_{\text{macro}}$, $w_{\min}$
-\State Build initial $\mathcal{P}, \mathcal{O}$ ($r \le \varepsilon$) from the first $N_{\text{init}}$ posts
+\State Initialize $\mathcal{P}, \mathcal{O}$ ($r \le \varepsilon$) from the first $N_{\text{init}}$ posts
 \State $T_p \leftarrow \lceil \frac{1}{\lambda}\log_2(\frac{\beta\mu}{\beta\mu - 1})\rceil$ \Comment{Pruning interval ($\beta\mu > 1$)}
 \For{each incoming normalized post $(\mathbf{p}, t)$}
     \State Find nearest $m_p \in \mathcal{P}$
@@ -198,106 +243,120 @@ We buffer the first $N_{\text{init}} = 40$ chronological posts to build initial 
 \end{algorithm}
 
 \subsection{Persistent Topic Tracking and Lineage}
-Because macro-cluster IDs reset on every pass, \texttt{TopicTracker} (\texttt{src/tracking/}) matches each new macro-cluster $M_j$ to existing persistent topics $T_i$ using four signals instead of cosine similarity alone:
+Because offline DBSCAN regenerates macro-cluster IDs on every pass, \texttt{TopicTracker} (\texttt{src/tracking/}) aligns each new macro-cluster $M_j$ to existing persistent topics $T_i$ via four complementary signals:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Centroid Cosine} $s_{\text{cos}} = \max(0, \cos(\mathbf{e}_{T_i}, \mathbf{c}_{M_j}))$.
-    \item \textbf{Keyword Overlap} $s_{\text{kw}} = 0.60\,J_{\text{phrase}} + 0.40\,J_{\text{token}}$, checking both full keyphrases and individual words when available.
-    \item \textbf{Composition Overlap:} $s_{\text{comp}}$ equals the maximum of $B(P_{T_i}, P_{M_j})$ and $B(C_{T_i}, C_{M_j})$ over shared post IDs $P$ and $p$-MC IDs $C$, where $B(A,B) = 0.5\,J(A,B) + 0.5\,O(A,B)$ blends Jaccard and overlap coefficients so splits and merges are easier to spot.
-    \item \textbf{Time Continuity} $s_{\text{time}} = \exp(-\Delta t_{\text{gap}} / \tau_{\max})$ with $\tau_{\max} = 168.0$ hours (7 days).
+    \item \textbf{Centroid Cosine:} $s_{\text{cos}} = \max\bigl(0, \cos(\mathbf{e}_{T_i}, \mathbf{c}_{M_j})\bigr)$, measuring semantic alignment between the topic's representative vector $\mathbf{e}_{T_i}$ and macro-cluster center $\mathbf{c}_{M_j}$.
+    \item \textbf{Keyword Overlap:} $s_{\text{kw}} = 0.60\,J_{\text{phrase}} + 0.40\,J_{\text{token}}$, blending phrase-level and token-level Jaccard similarity when labels exist.
+    \item \textbf{Composition Overlap:} $s_{\text{comp}} = \max\bigl(B(P_{T_i}, P_{M_j}),\, B(C_{T_i}, C_{M_j})\bigr)$ over shared post IDs $P$ and $p$-MC IDs $C$, where $B(A,B) = 0.5\,J(A,B) + 0.5\,O(A,B)$ averages Jaccard $J(A,B) = |A \cap B|/|A \cup B|$ with Overlap $O(A,B) = |A \cap B|/\min(|A|,|B|)$. Blending in $O(A,B)$ is crucial for tracking asymmetric splits and merges, where a smaller branch sits wholly inside a larger topic.
+    \item \textbf{Time Continuity:} $s_{\text{time}} = \exp(-\Delta t_{\text{gap}} / \tau_{\max})$ with $\tau_{\max} = 168.0\text{ h}$ (7 days), favoring recent continuations over stale coincidences.
 \end{enumerate}
-\textbf{Why combine four signals?} Cosine similarity alone can confuse borderline subtopics, whereas shared posts, shared micro-clusters, keywords, and recency cross-check each match. For active topics ($\Delta t_{\text{gap}} < 72\text{ h}$), we compute a weighted average over available signals:
+
+For active topics ($\Delta t_{\text{gap}} < 72\text{ h}$), signals combine via an available-signal weighted average:
 \begin{equation}
     S(T_i, M_j) = \frac{\sum_{k \in \mathcal{A}} w_k s_k}{\sum_{k \in \mathcal{A}} w_k},
     \label{eq:composite}
 \end{equation}
-with weights $(0.60, 0.15, 0.15, 0.10)$ automatically re-scaled when keywords are not yet generated. For dormant topics ($\Delta t_{\text{gap}} \ge 72\text{ h}$ or status \texttt{dormant}), we use a reactivation score $S_{\text{react}}$ that drops the time-gap penalty and zero-post-overlap penalty so a returning topic can recover its original ID if $S_{\text{react}} \ge 0.65$ and $s_{\text{cos}} \ge 0.35$. Links above $\theta_{\text{sm}} = 0.55$ classify into \texttt{continuation} ($\ge 0.70$, updating the centroid via EMA $\mathbf{e}_{T} \leftarrow \text{norm}(0.65\,\mathbf{e}_{T} + 0.35\,\mathbf{c}_{M})$), \texttt{split}, or \texttt{merge}; unmatched clusters with $\ge 3$ posts create new topics.
+using nominal weights $(0.60, 0.15, 0.15, 0.10)$ for centroid, keyword, composition, and temporal signals, re-scaled automatically over $\mathcal{A}$ when keywords are not yet generated. For dormant topics ($\Delta t_{\text{gap}} \ge 72\text{ h}$ or status \texttt{dormant}), a reactivation score $S_{\text{react}}$ drops the time-gap and zero-overlap penalties so a returning discussion reclaims its original ID whenever $S_{\text{react}} \ge 0.65$ and $s_{\text{cos}} \ge 0.35$. Links above $\theta_{\text{sm}} = 0.55$ classify into \texttt{continuation} ($\ge 0.70$, updating the centroid via normalized exponential moving average $\mathbf{e}_{T} \leftarrow \text{norm}(0.65\,\mathbf{e}_{T} + 0.35\,\mathbf{c}_{M})$), \texttt{split}, or \texttt{merge}; unmatched clusters with $\ge 3$ posts initialize new persistent topics.
 
-\subsection{Topic-Scoped KeyBERT and Triggered LLM Labeling}
-We extract keywords with KeyBERT~\cite{grootendorst2020keybert} strictly on the posts belonging to each topic (never the whole corpus), filtering out English and Reddit boilerplate words (e.g., ``upvote'', ``thread'', ``tldr'') and ranking 1--3 word phrases via MMR~\cite{carbonell1998mmr} ($\lambda_{\text{div}} = 0.5$, top 8 keywords):
+\subsection{Topic-Scoped KeyBERT and Selective LLM Labeling}
+To produce grounded labels without external API dependence on every update, we run KeyBERT strictly on the posts assigned to each topic (removing English stopwords and Reddit boilerplate such as ``upvote'', ``thread'', and ``tldr''). Candidate 1--3 word phrases are ranked with Maximal Marginal Relevance (MMR) to select top $n=8$ keywords at diversity $\lambda_{\text{div}} = 0.5$:
 \begin{equation}
-    \text{MMR}(k) = (1 - \lambda_{\text{div}})\cos(\mathbf{e}_k, \mathbf{c}_T) - \lambda_{\text{div}} \max_{k' \in \mathcal{S}} \cos(\mathbf{e}_k, \mathbf{e}_{k'}).
+    \text{MMR}(k) = (1 - \lambda_{\text{div}})\cos(\mathbf{e}_k, \mathbf{c}_T) - \lambda_{\text{div}} \max_{k' \in \mathcal{S}} \cos(\mathbf{e}_k, \mathbf{e}_{k'}),
     \label{eq:mmr}
 \end{equation}
-We also select the 5 posts closest to $\mathbf{c}_T$ as representative examples. \textbf{Why trigger the LLM selectively?} Calling an LLM on every post or every pass wastes API budget and makes topic names flicker. Instead, our labeler (supporting OpenAI, Gemini, Ollama, and a deterministic fallback) caches labels and re-runs \emph{only} for new topics, splits/merges ($\ge 5$ new posts), centroid drift $> 0.18$, or keyword turnover $> 0.50$, while rejecting generic names like ``General News''.
+where $\mathbf{e}_k$ is candidate phrase $k$'s embedding, $\mathbf{c}_T$ is the topic centroid, and $\mathcal{S}$ is the already-selected keyword set. The first term rewards topical relevance; the second penalizes near-duplicate phrasing. We also select the 5 posts closest to $\mathbf{c}_T$ as representative examples. An LLM labeler (supporting OpenAI-compatible, Gemini, Ollama, and deterministic KeyBERT fallback) caches titles and regenerates \emph{only} on new topics, splits/merges adding $\ge 5$ posts, centroid cosine drift $> 0.18$, or keyword turnover $> 0.50$, while rejecting generic names like ``General News''.
 
 \subsection{Independent Causal Trend Detection}
-Our trend module (\texttt{src/trends/}) sees \emph{only} persistent topic IDs and post timestamps---never DenStream internals or outlier micro-clusters. Posts are grouped into fixed UTC windows (24 h in the main pipeline; 6 h in fine-grained tests), and four strictly causal indicators (looking only at past and current windows, never future ones) are computed at step $t$:
+Our trend module (\texttt{src/trends/}) inspects \emph{only} persistent topic IDs and post timestamps---never DenStream micro-clusters or $o$-MCs. Posts are aggregated into fixed UTC windows (24 h in the main pipeline; 6 h in fine-grained diagnostics), and four strictly causal indicators (computed using only windows $\le t$) evaluate each window $t$:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Rolling Averages:} Short-term $\bar{c}_t^{(s)}$ ($s=3$) vs.\ long-term baseline $\bar{c}_t^{(l)}$ ($l=7$ or $12$).
-    \item \textbf{Smoothed Growth Rates:} Window-to-window $g_t^{\text{wow}} = (c_t - c_{t-1}) / (c_{t-1} + \delta)$ and baseline growth $g_t^{\text{base}} = (\bar{c}_t^{\text{rec}} - \bar{c}_t^{\text{prior}}) / (\bar{c}_t^{\text{prior}} + \delta)$. Using pseudocount $\delta = 1.0$ avoids divide-by-zero blowups when a topic jumps from 0 to 1 post.
-    \item \textbf{Poisson-Floored $Z$-Score:} From strictly prior history $\mathcal{H}_t = \{c_{\max(0,t-L)}, \dots, c_{t-1}\}$ with mean $\mu_t$ and std $\sigma_t$:
+    \item \textbf{Rolling Averages:} Short-term mean $\bar{c}_t^{(s)}$ ($s=3$) against long-term baseline $\bar{c}_t^{(l)}$ ($l=7$ in the 24-h pipeline; $l=12$ in benchmark checks).
+    \item \textbf{Smoothed Growth Rates:} Window-over-window $g_t^{\text{wow}} = (c_t - c_{t-1}) / (c_{t-1} + \delta)$ and baseline growth $g_t^{\text{base}} = (\bar{c}_t^{\text{rec}} - \bar{c}_t^{\text{prior}}) / (\bar{c}_t^{\text{prior}} + \delta)$, where pseudocount $\delta = 1.0$ prevents division-by-zero blowups when counts move from $0$ to $1$.
+    \item \textbf{Poisson-Floored $Z$-Score:} Over strictly prior history $\mathcal{H}_t = \{c_{\max(0,t-L)}, \dots, c_{t-1}\}$ with mean $\mu_t$ and empirical standard deviation $\sigma_t$:
     \begin{equation}
-        Z_t = \frac{c_t - \mu_t}{\max\!\left(\sigma_t,\; \sigma_{\min},\; \sqrt{\max(\mu_t, 0)}\right)}.
+        Z_t = \frac{c_t - \mu_t}{\max\!\left(\sigma_t,\; \sigma_{\min},\; \sqrt{\max(\mu_t, 0)}\right)},
         \label{eq:zscore}
     \end{equation}
-    \textbf{Why the $\sqrt{\mu_t}$ floor?} On high-volume flat topics (e.g., 20 posts every day with tiny variance), raw std $\sigma_t$ can be near zero, turning a harmless 22-post day into a huge $Z$-score. The Poisson floor prevents those false alarms.
-    \item \textbf{Two-Sided CUSUM \& Window Shift:} Accumulating persistent upward/downward departures ($k=0.5$):
+    with $\sigma_{\min} = 1.0$. \textbf{Why the $\sqrt{\mu_t}$ Poisson floor?} A busy steady topic (e.g., $\sim 200$ posts per window with tiny empirical $\sigma_t$) would otherwise turn a normal $5\%$ fluctuation into a huge $Z$-score; scaling the minimum spread by $\sqrt{\mu_t}$ suppresses false alarms on flat high-volume chatter.
+    \item \textbf{Two-Sided CUSUM \& Window Shift:} Following Page's CUSUM, cumulative upward and downward scores accumulate persistent departures beyond slack $k=0.5$:
     \begin{equation}
         S_t^{\pm} = \max\!\left(0,\; S_{t-1}^{\pm} \pm Z_t - k\right),
     \end{equation}
-    paired with a 3-window mean/variance shift check.
+    triggering a change-point when $S_t^{\pm}$ exceeds threshold $h$ ($2.5$ in the 24-h pipeline; $4.0$ in benchmark checks), paired with a 3-window mean/variance shift check.
 \end{enumerate}
 
-A five-state classifier checks rules in priority order: (0) \emph{Outlier Guard} blocks non-persistent/outlier clusters; (1) \emph{Dormant} triggers after $D_{\text{inact}}$ quiet windows; (2) \emph{Emerging} triggers only for newly discovered topics ($\text{age} \le W_{\max}$) active for $\ge 2$ consecutive windows with sustained growth (filtering out 1-window spikes); (3) \emph{Trending} triggers for established or reactivated dormant topics surging above their own past baseline ($g^{\text{base}} \ge 0.50$, $Z \ge 1.5$ or $2.0$); (4) \emph{Declining} flags sustained drops; and (5) \emph{Stable} covers normal activity.
-
-\section{Experiments, Results, and Verification}
-\subsection{Setup and Parameter Configurations}
-All runs used seed $42$ on \texttt{data/posts.csv} ($N=500$). On Google Colab Tesla T4 GPU, generating all 500 embeddings took $15.45\text{ s}$ (norms in $[0.99999994, 1.00000012]$), and extracting KeyBERT keywords across 12 topics took $16.98\text{ s}$.
-
-We document two verified parameter sets in the repository:
+\paragraph{Priority-Ordered Five-State Classifier.}
+To avoid conflicting state assignments, rules execute in strict priority order:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Benchmark} (\texttt{evaluation\_report.json}): $\varepsilon=0.72$, $\beta=0.5$, $\mu=4.0$, $\lambda=0.002$, $\alpha_{\text{macro}}=1.25$, $w_{\min}=4.0$, used to compare DenStream directly against OPTICS and HDBSCAN.
-    \item \textbf{Calibrated Streaming Pipeline} (\texttt{default.yaml}): $\varepsilon=0.74$, $\beta=0.4$, $\mu=5.0$, $\lambda=0.002$, $\alpha_{\text{macro}}=1.32$, $w_{\min}=4.0$, used for the 5-pass streaming replay and dashboard.
+    \item \textbf{Priority 0 --- Outlier Guard:} Checks whether a series is flagged as outlier-only or non-persistent. \emph{Motive:} prevents isolated noise clusters from ever receiving \texttt{Emerging} or \texttt{Trending} labels regardless of raw $Z_t$, assigning \texttt{Dormant} (if inactive) or \texttt{Stable}. Running this first guarantees noise isolation.
+    \item \textbf{Priority 1 --- Dormant:} Triggers when trailing zero-post windows reach $D_{\text{inact}}$ ($3$ in pipeline; $4$ in benchmark). \emph{Motive:} retires quiet threads before surge/decline rules inspect stale counts.
+    \item \textbf{Priority 2 --- Emerging:} Applies \emph{only} to newly discovered topics (age $\le W_{\max}$, not previously dormant or trending) with $\ge 5$ total posts, $\ge 2$ consecutive active windows ($\ge 2$ posts each), non-collapsing retention ($\ge 0.75$ of prior window), and positive baseline growth ($g^{\text{base}} \ge 0.35$ in pipeline; $0.20$ in benchmark). \emph{Motive:} spots genuine new topics while rejecting 1-window viral blips.
+    \item \textbf{Priority 3 --- Trending:} Applies to established or reactivated topics. Either (a) a previously dormant topic resumes with $\ge 2$ consecutive active windows ($\ge 5$ recent posts), or (b) an established topic shows sustained elevation ($c \ge \mu_{\text{prior}} + \sigma_{\text{eff}}$ across $\ge 2$ windows), rising rolling mean ($\bar{c}^{(s)} > \bar{c}^{(l)}$), $g^{\text{base}} \ge 0.50$, and $Z \ge 1.5$ ($2.0$ in benchmark) or a recent upward change-point. \emph{Motive:} catches real surges and distinguishes returning topics from brand-new ones.
+    \item \textbf{Priority 4 --- Declining:} Triggers after $\ge 2$ consecutive windows below prior mean with $\bar{c}^{(s)} < \bar{c}^{(l)}$, $g^{\text{base}} \le -0.30$, and $Z \le -1.0$ ($-1.5$ in benchmark) or a downward change-point. \emph{Motive:} surfaces fading themes before full dormancy.
+    \item \textbf{Priority 5 --- Stable:} Default state for active topics within normal variance. \emph{Motive:} keeps steady topics quiet.
 \end{itemize}
 
-\subsection{Comparing DenStream Against OPTICS and HDBSCAN}
-We compared incremental DenStream against batch OPTICS~\cite{ankerst1999optics} ($\text{min\_samples}=4$, $\xi=0.02$, $\text{min\_cluster\_size}=4$) and batch HDBSCAN~\cite{campello2013hdbscan} ($\text{min\_cluster\_size}=5$, $\text{min\_samples}=3$, EOM) from \texttt{scikit-learn}~\cite{pedregosa2011sklearn} using cosine distance. We measured internal cluster tightness via Cosine Silhouette~\cite{rousseeuw1987silhouette}, Davies-Bouldin Index~\cite{davies1979dbi}, and weighted intra-cluster coherence, alongside agreement with the 5 subreddit labels using Adjusted Rand Index (ARI)~\cite{hubert1985ari} and Normalized Mutual Information (NMI)~\cite{strehl2002nmi}.
+\section{Experiments, Results, and Verification}
+\subsection{Experimental Setup and Configurations}
+All runs use random seed $42$ on \texttt{data/posts.csv} ($N=500$). Generating all 500 \texttt{all-MiniLM-L6-v2} embeddings on a Colab Tesla T4 GPU took $15.45\text{ s}$ (vector norms in $[0.99999994, 1.00000012]$), and KeyBERT phrase extraction across 12 topics took $16.98\text{ s}$.
 
-\begin{table*}[t]
+Two verified DenStream parameter sets are recorded in the repository:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Benchmark} (\texttt{evaluation\_report.json}): $\varepsilon=0.72$, $\beta=0.5$, $\mu=4.0$, $\lambda=0.002$, $\alpha_{\text{macro}}=1.25$, $w_{\min}=4.0$, used for direct comparison against batch OPTICS and HDBSCAN.
+    \item \textbf{Calibrated Streaming Pipeline} (\texttt{default.yaml}): $\varepsilon=0.74$, $\beta=0.4$, $\mu=5.0$, $\lambda=0.002$, $\alpha_{\text{macro}}=1.32$, $w_{\min}=4.0$, used for chronological 5-pass replay and the dashboard.
+\end{itemize}
+
+\subsection{Comparing DenStream Against Batch Baselines}
+\label{sec:exp_comp}
+We compare incremental DenStream against two batch cosine baselines: OPTICS (minimum samples $4$, $\xi=0.02$, minimum cluster size $4$) and HDBSCAN (minimum cluster size $5$, minimum samples $3$, EOM selection). To judge whether an algorithm produces usable, well-balanced topics without collapsing discussions into one bucket, we report:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Alignment (NMI):} Normalized Mutual Information between predicted clusters and the 5 ground-truth subreddit labels on assigned posts ($0$ = random overlap, $1$ = exact match).
+    \item \textbf{Largest Cluster Share:} The percentage of all assigned posts placed into the single largest cluster, exposing mega-cluster collapse.
+    \item \textbf{Runtime (s):} Wall-clock CPU seconds required to cluster all 500 posts.
+\end{itemize}
+
+\begin{table}[t]
 \centering
-\caption{Comparative Clustering Performance on 384-D L2-Normalized SBERT Embeddings ($N=500$, Seed $= 42$).}
+\caption{Streaming DenStream vs.\ Batch Baselines ($N=500$, Seed $= 42$).}
 \label{tab:comparative}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcccccccccccc@{}}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Algorithm} & \textbf{Stream.} & \textbf{$K$} & \textbf{Assign.} & \textbf{Noise} & \textbf{Silh.\ $\uparrow$} & \textbf{DBI $\downarrow$} & \textbf{Coh.\ $\uparrow$} & \textbf{Inter $\uparrow$} & \textbf{ARI $\uparrow$} & \textbf{NMI $\uparrow$} & \textbf{Max Sh.} & \textbf{Time (s)} \\
+\textbf{Algorithm} & \textbf{Streaming?} & \textbf{\shortstack{Topics\\($K$)}} & \textbf{Assigned} & \textbf{\shortstack{Largest\\Share}} & \textbf{\shortstack{Alignment\\(NMI)}} & \textbf{\shortstack{Runtime\\(s)}} \\
 \midrule
-\textbf{DenStream} (Primary) & \textbf{Yes} & 12 & 111 & 77.8\% & 0.1970 & 2.0711 & 0.3546 & 0.8830 & \textbf{0.5268} & 0.7044 & 25.2\% & 0.6538 \\
-OPTICS (Batch) & No & 16 & 107 & 78.6\% & \textbf{0.2185} & \textbf{1.8951} & \textbf{0.3891} & \textbf{0.8907} & 0.3512 & 0.6623 & \textbf{11.2\%} & 3.7424 \\
-HDBSCAN (Batch) & No & 9 & \textbf{161} & \textbf{67.8\%} & 0.1341 & 2.4167 & 0.2619 & 0.8661 & 0.5163 & \textbf{0.7207} & 46.0\% & \textbf{0.0198} \\
+\textbf{DenStream} & \textbf{Yes} & 12 & 111 & 25.2\% & 0.7044 & 0.654 \\
+OPTICS (Batch) & No & 16 & 107 & \textbf{11.2\%} & 0.6623 & 3.742 \\
+HDBSCAN (Batch) & No & 9 & \textbf{161} & 46.0\% & \textbf{0.7207} & \textbf{0.020} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=0.90\columnwidth]{fig3_comparative_clustering.pdf}
-    \caption{Comparison of DenStream against batch OPTICS and HDBSCAN on quality metrics, cluster size balance, and runtime.}
+    \caption{Comparison of streaming DenStream against batch baselines on (a) Largest Cluster Share (\% of assigned posts in the single largest cluster) and (b) clustering runtime on 500 posts with streaming capability.}
     \label{fig3:comp}
 \end{figure}
 
-Table~\ref{tab:comparative} and Fig.~\ref{fig3:comp} explain \textbf{why DenStream is our primary choice}. First, DenStream earns the highest ARI ($0.5268$) and strong NMI ($0.7044$) while processing posts incrementally in $0.654\text{ s}$ ($5.7\times$ faster than batch OPTICS at $3.742\text{ s}$). Second, while HDBSCAN is very fast in batch mode and labels more posts (161 vs.\ 111), it dumps 46.0\% of all assigned posts (74/161) into one oversized, mixed cluster with weak coherence ($0.2619$) and low silhouette ($0.1341$). Third, OPTICS gets slightly tighter clusters by splitting them into $K=16$ smaller pieces, but drops sharply in ARI ($0.3512$) and cannot run incrementally. DenStream hits the best practical balance of tight clusters, balanced topic sizes (largest share 25.2\%, entropy 3.274), and true streaming updates.
+Table~\ref{tab:comparative} and Fig.~\ref{fig3:comp} justify choosing DenStream as our primary algorithm. First, DenStream is the only method supporting true incremental streaming updates, completing 500 posts in $0.654\text{ s}$ ($5.7\times$ faster than batch OPTICS at $3.742\text{ s}$). Second, although batch HDBSCAN runs fastest in memory ($0.020\text{ s}$) and assigns more posts (161 vs.\ 111), it dumps 46.0\% of all assigned posts (74 of 161) into a single oversized cluster, severely degrading topic granularity. Third, batch OPTICS avoids mega-clusters (11.2\% largest share) by fragmenting posts into $K=16$ smaller groups, but loses subreddit alignment (NMI $0.6623$) and cannot process posts sequentially. DenStream achieves strong alignment (NMI $0.7044$), balanced topic sizes (25.2\% largest share, $K=12$), and real-time streaming updates.
 
-\subsection{How Parameter Sweeps Guided Our Tuning}
-To pick parameters based on evidence rather than guesswork, we ran a 17-point one-at-a-time sweep across $\varepsilon$, $\beta$, $\mu$, and $\lambda$ (Fig.~\ref{fig4:sens}):
-
+\subsection{Hyperparameter Sensitivity Sweep}
+To ground our parameter choices empirically, we ran a 17-configuration one-at-a-time sweep across $\varepsilon$, $\beta$, $\mu$, and $\lambda$ (Fig.~\ref{fig4:sens}), tracking Alignment (NMI), topic count $K$, and Noise \%:
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.92\textwidth]{fig4_sensitivity_sweep.pdf}
-    \caption{17-configuration DenStream parameter sweep over (a) radius $\varepsilon$, (b) outlier ratio $\beta$, (c) weight threshold $\mu$, and (d) decay rate $\lambda$. Vertical dashed lines mark the benchmark setting ($\varepsilon=0.72, \beta=0.5, \mu=4.0, \lambda=0.002$).}
+    \includegraphics[width=0.94\textwidth]{fig4_sensitivity_sweep.pdf}
+    \caption{17-run DenStream hyperparameter sweep over (a) radius $\varepsilon$, (b) outlier ratio $\beta$, (c) weight threshold $\mu$, and (d) decay rate $\lambda$. Vertical dashed lines mark the benchmark setting ($\varepsilon=0.72, \beta=0.5, \mu=4.0, \lambda=0.002$).}
     \label{fig4:sens}
 \end{figure*}
-
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Radius $\varepsilon \in [0.65, 0.84]$:} Tightening to $0.65$ leaves $95.4\%$ of posts as noise ($K=3$), whereas loosening past $0.76$ collapses unrelated threads together (max cluster size jumps from $28$ to $144$ at $0.84$, silhouette drops to $0.0460$). Thus, $\varepsilon \in [0.72, 0.75]$ is the clear working window.
-    \item \textbf{Outlier Fraction $\beta \in [0.35, 0.65]$:} At $\beta=0.35$, $\beta\mu=1.4$ promotes almost every pair of posts into $187$ $p$-MCs ($1$ $o$-MC); choosing $\beta \in [0.40, 0.50]$ cleanly separates $p$-MCs from noise ($106/95$).
-    \item \textbf{Weight $\mu \in [2.5, 5.0]$:} Low $\mu=2.5$ splits the stream into $K=31$ tiny fragments (NMI $0.5338$); $\mu \in [4.0, 5.0]$ stabilizes $K=7\text{--}12$ solid topics.
-    \item \textbf{Decay $\lambda \in [0.001, 0.02]\text{ h}^{-1}$:} Fast decay ($\lambda=0.02$, 50 h half-life) erases nearly all posts over 36.8 days ($98.2\%$ noise, $K=1$). Setting $\lambda=0.002\text{ h}^{-1}$ retains multi-week themes while fading truly old clusters.
+    \item \textbf{Radius $\varepsilon \in [0.65, 0.84]$:} Tightening to $0.65$ discards $95.4\%$ of posts as noise ($K=3$), whereas widening past $0.76$ collapses unrelated threads together (max cluster size jumps from $28$ at $\varepsilon=0.72$ to $144$ at $0.84$, dropping NMI from $0.7044$ to $0.4902$). Thus $\varepsilon \in [0.72, 0.75]$ forms the optimal band.
+    \item \textbf{Outlier Ratio $\beta \in [0.35, 0.65]$:} At $\beta=0.35$ ($\beta\mu=1.4$), nearly all clusters turn potential ($187$ $p$-MCs, $1$ $o$-MC, $89.4\%$ noise); $\beta \in [0.40, 0.50]$ yields clean separation ($106$ $p$-MCs / $95$ $o$-MCs, NMI $0.7044$).
+    \item \textbf{Weight $\mu \in [2.5, 5.0]$:} Low $\mu=2.5$ fragments the stream into $K=31$ small clusters (NMI $0.5338$); $\mu \in [4.0, 5.0]$ stabilizes $K=7\text{--}12$ coherent topics.
+    \item \textbf{Decay $\lambda \in [0.001, 0.02]\text{ h}^{-1}$:} Aggressive decay ($\lambda=0.02$) erases nearly the entire 36.8-day stream ($98.2\%$ noise, $K=1$); $\lambda=0.002\text{ h}^{-1}$ retains multi-week themes ($K=12$, $77.8\%$ noise) while phasing out stale clusters.
 \end{itemize}
 
 \subsection{Streaming Replay, Discovered Topics, and Evolution}
-Replaying the calibrated pipeline chronologically across all 500 posts produces $114$ $p$-MCs, $51$ $o$-MCs, $12$ active topics ($203$ assigned posts, $40.6\%$ coverage), and $14$ persistent topics overall with \textbf{90.15\% weighted subreddit purity}. Stopping mid-stream and resuming from checkpoint reproduces the exact same final state (\texttt{exact\_match=true}).
+Replaying the calibrated pipeline chronologically across all 500 posts yields $114$ $p$-MCs, $51$ $o$-MCs, $12$ active topics ($203$ assigned posts, $40.6\%$ coverage), and $14$ total persistent topics with \textbf{90.15\% weighted subreddit purity}. Halting mid-stream and resuming from PostgreSQL/\texttt{InMemoryRepository} checkpoints reproduces the exact final state (\texttt{exact\_match=true}).
 
 \begin{figure}[t]
     \centering
@@ -306,7 +365,7 @@ Replaying the calibrated pipeline chronologically across all 500 posts produces 
     \label{fig5:evol}
 \end{figure}
 
-Fig.~\ref{fig5:evol} tracks cluster growth across the 5 passes ($100\dots500$ posts) and illustrates the 26 evolution events: 24 continuations plus 2 merges at Pass 5, where \texttt{topic\_0008} ($S=0.7016$, $\cos=0.695$, comp $=0.717$) and \texttt{topic\_0011} ($S=0.8479$, $\cos=0.881$, comp $=0.800$) merged into \texttt{topic\_0013} ($n=23$, $100\%$ \texttt{science} purity). Table~\ref{tab:topics} lists the 12 main discovered topics and their grounded labels.
+Fig.~\ref{fig5:evol} tracks cluster growth across the 5 passes ($100\dots500$ posts) and illustrates the 26 evolution events: 24 continuations plus 2 Pass-5 merges combining \texttt{topic\_0008} ($S=0.7016$, $\cos=0.695$, comp $=0.717$) and \texttt{topic\_0011} ($S=0.8479$, $\cos=0.881$, comp $=0.800$) into \texttt{topic\_0013} ($n=23$, $100\%$ \texttt{science} purity). Table~\ref{tab:topics} lists the 12 main persistent topics and their grounded labels.
 
 \begin{table}[t]
 \centering
@@ -334,62 +393,59 @@ Fig.~\ref{fig5:evol} tracks cluster growth across the 5 passes ($100\dots500$ po
 \end{tabular}
 \end{table}
 
-\subsection{Trend Behavior on the Real Stream and Edge-Case Checks}
-On the real 36.8-day Reddit stream (Fig.~\ref{fig6:trends}), the trend module tracks each persistent topic's volume over 24-h and 6-h UTC windows without looking at DenStream internals. For example, \texttt{topic\_0004} (film and game trailers) stays quiet early on and then surges to 33 posts in a single window ($Z=7.37$, triggering 9 change-points), whereas \texttt{topic\_0010} (lunar and Mars missions) shows recurring waves of discussion ($Z=3.58$). Because many posts in \texttt{data/posts.csv} arrive near late October, 6-h evaluation ends with 10 \texttt{dormant} and 2 \texttt{stable} topics (3 triggering change-points), while 24-h pipeline windows end with 4 \texttt{stable}, 2 \texttt{declining}, and 8 \texttt{dormant} topics.
-
-\begin{table}[t]
-\centering
-\caption{Behavioral Edge-Case Checks for the Trend Classifier (20 Controlled Scenarios).}
-\label{tab:trend_bench}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\columnwidth}{@{}Xr@{}}
-\toprule
-\textbf{Tested Edge-Case Behavior} & \textbf{Observed Outcome} \\
-\midrule
-Controlled scenarios passed overall & 20 / 20 passed \\
-New emerging growth vs.\ established surge & Detected (1-window delay) \\
-Single-window viral spike (false-alarm check) & Ignored (kept \texttt{stable}) \\
-High-volume flat topic (steady chatter) & Ignored (kept \texttt{stable}) \\
-Outlier-only micro-cluster (even at $Z=16.26$) & Blocked by outlier guard \\
-Dormant topic waking up again & Marked \texttt{trending} (not \texttt{emerging}) \\
-Sustained drop in activity & Marked \texttt{declining} / \texttt{dormant} \\
-Sudden surge change-point detection & 80\% CP trigger (mean peak $Z=7.78$) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\subsection{Trend Dynamics and Edge-Case Sanity Checks}
+On the real 36.77-day Reddit stream (Fig.~\ref{fig6:trends}), the trend module tracks each persistent topic across 24-h UTC windows without inspecting DenStream internals. Comparing daily post counts against the rolling baseline makes surge behavior immediately clear: \texttt{topic\_0004} (film and game trailers, $n=60$) stays at $0$--$2$ posts/day early on before surging on October 19--20 to a peak of 33 posts/day (peak $Z=7.37$), whereas \texttt{topic\_0010} (lunar and Mars missions, $n=23$, $100\%$ \texttt{space} purity) exhibits recurring moderate waves peaking at 6 posts on October 20 ($Z=3.58$). Because many posts cluster before late October, the 24-h pipeline ends with 4 \texttt{stable}, 2 \texttt{declining}, and 8 \texttt{dormant} topics (while 6-h diagnostics end with 2 \texttt{stable} and 10 \texttt{dormant} topics, 3 with change-points).
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.92\textwidth]{fig6_trend_dynamics.pdf}
-    \caption{24-hour UTC post volume, rolling averages, baseline $Z$-scores, and change-points (red triangles) for (a) \texttt{topic\_0004} ($n=60$, max $Z=7.37$, 9 change-points) and (b) \texttt{topic\_0010} ($n=23$, 100\% \texttt{space} purity, max $Z=3.58$, 9 change-points).}
+    \caption{Causal 24-hour UTC daily post volume versus rolling baseline average for (a) \texttt{topic\_0004} ($n=60$, sudden surge to $33$ posts, peak $Z=7.37$) and (b) \texttt{topic\_0010} ($n=23$, $100\%$ \texttt{space} purity, recurring moderate waves, peak $Z=3.58$). Orange bars highlight key surge windows.}
     \label{fig6:trends}
 \end{figure*}
 
-Because \texttt{data/posts.csv} has no external ground-truth trend labels---and most of its topics quiet down by the end of the 500-post window---we also wrote 20 controlled time-series scenarios to sanity-check every classifier rule (Table~\ref{tab:trend_bench}). These tests confirm that our design behaves as intended: one-window spikes and steady high-volume topics do not trigger false alarms, outlier-only clusters are blocked even when their raw $Z$-score reaches $16.26$, waking dormant topics are labeled \texttt{trending} instead of \texttt{emerging}, and genuine sustained surges are caught within one window.
+Because \texttt{data/posts.csv} lacks external ground-truth trend labels, we also constructed synthetic time-series sanity checks to verify that each priority rule behaves as intended under challenging edge cases. Table~\ref{tab:trend_bench} summarizes the six clearest scenarios: one-window spikes and steady high-volume topics are kept \texttt{stable}, outlier-only clusters are blocked even at extreme $Z=16.26$, reactivated dormant topics are distinguished as \texttt{trending} rather than \texttt{emerging}, and genuine sustained surges or drops are captured cleanly.
+
+\begin{table}[t]
+\centering
+\caption{Edge-Case Sanity Checks for the Five-State Trend Classifier.}
+\label{tab:trend_bench}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}lXX@{}}
+\toprule
+\textbf{Edge Case} & \textbf{What We Checked} & \textbf{Observed Behavior} \\
+\midrule
+Sustained new topic & Newly discovered topic active $\ge 2$ windows with positive growth & Flagged \texttt{emerging} with 1-window confirmation delay \\
+One-window viral spike & Sharp isolated 1-window burst ($Z > 19$) followed by baseline & Ignored by persistence guard; remains \texttt{stable} \\
+Flat high-volume topic & Steady $\sim 200$--$500$ posts/window with tiny variance & Poisson floor $\sqrt{\mu_t}$ keeps $Z < 0.6$; remains \texttt{stable} \\
+Outlier-only cluster & Unpromoted $o$-MC surging to $Z = 16.26$ & Blocked by Priority 0 guard; never \texttt{emerging}/\texttt{trending} \\
+Dormant reactivation & Previously inactive topic returning with $\ge 5$ recent posts & Classified as \texttt{trending} (not mislabeled \texttt{emerging}) \\
+Sustained drop / lull & Multi-window fall below baseline or $\ge 4$ zero windows & Transitions cleanly to \texttt{declining} and \texttt{dormant} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Automated Tests, Human Rubric, and Dashboard}
-To verify reliability, we wrote a 94-test \texttt{pytest} suite covering preprocessing, PostgreSQL+\texttt{pgvector} recovery, SBERT caching, all eight DenStream rules, topic tracking, labeling, trend indicators, evaluation runs, FastAPI endpoints, and restart invariance. We also export \texttt{artifacts/human\_eval\_rubric.json} for all 12 topics so reviewers can score coherence, distinctness, label accuracy, keyword relevance, and noise isolation on a 1--5 Likert scale alongside the 5 closest representative posts.
+Reliability is backed by a 94-test \texttt{pytest} suite covering preprocessing, PostgreSQL+\texttt{pgvector} crash recovery, SBERT caching, all DenStream rules, topic tracking, labeling, trend indicators, evaluation runs, FastAPI endpoints, and restart invariance. We also export \texttt{artifacts/human\_eval\_rubric.json} for all 12 topics so human raters can score coherence, distinctness, label accuracy, keyword relevance, and noise isolation on a 1--5 Likert scale alongside the 5 most representative posts.
 
-To make the results easy to inspect without digging into JSON files, our FastAPI backend exposes six REST endpoints (\texttt{/api/health}, \texttt{/api/topics}, \texttt{/api/topics/\{id\}}, \texttt{/api/trends}, \texttt{/api/evolution}, and \texttt{/api/metrics/overview}) powering a custom HTML/SVG dashboard. We deliberately split the interface into two views: an \textbf{Explore} view for non-technical users (searchable topic cards, status filters, \texttt{NEW $\cdot$ Emerging} vs.\ \texttt{REACTIVATED $\cdot$ Trending} badges, and slide-over detail drawers) and a \textbf{Technical} view for diagnostics (time-series charts with rolling baselines and CUSUM change-point markers, plus an interactive evolution lineage graph).
+Finally, a FastAPI backend exposes six REST endpoints (\texttt{/api/health}, \texttt{/api/topics}, \texttt{/api/topics/\{id\}}, \texttt{/api/trends}, \texttt{/api/evolution}, and \texttt{/api/metrics/overview}) driving a custom HTML/SVG dashboard split into an \textbf{Explore} view for general inspection (searchable topic cards, status filters, \texttt{NEW $\cdot$ Emerging} vs.\ \texttt{REACTIVATED $\cdot$ Trending} badges, detail drawers) and a \textbf{Technical} view for diagnostics (rolling-baseline and CUSUM charts plus an interactive evolution lineage graph).
 
-\section{Challenges, Limitations, and Future Work}
-\subsection{Noise vs.\ Purity and Current Limitations}
-One important trade-off is DenStream's 59.4\%--77.8\% noise rate on 500 diverse posts. Because density clustering refuses to force isolated posts into clusters, the topics it keeps are very clean (90.15\% purity). With only 100 posts per broad subreddit spread across 36.8 days, smaller subtopics often do not hit $\beta\mu$ posts before decaying, and widening $\varepsilon > 0.78$ quickly merges unrelated threads (Fig.~\ref{fig4:sens}(a)).
+\section{Limitations and Future Work}
+A central trade-off in density stream clustering is our 59.4\%--77.8\% noise proportion on 500 diverse posts: refusing to force isolated chatter into clusters keeps discovered topics clean (90.15\% weighted purity), whereas widening $\varepsilon > 0.78$ quickly merges unrelated communities (Fig.~\ref{fig4:sens}(a)). With 100 posts per broad subreddit spread over 36.77 days, smaller subtopics often fail to accumulate $\beta\mu$ weight before decaying.
 
-Three limitations remain: (1) heavy post concentration near late October causes many earlier topics to go \texttt{dormant} before the stream ends, leaving fewer active \texttt{emerging} topics at the final step than a high-volume live feed would show; (2) although OpenAI, Gemini, and Ollama providers are built in, our offline snapshot uses the KeyBERT fallback labeler, which creates accurate titles (e.g., ``Martian Moon Mission \& Photograph Earthrise Taken'') but can look stitched together on broad clusters like \texttt{topic\_0004}; and (3) human scoring is exported as a structured rubric rather than completed across multiple raters.
+Three practical limitations remain: (1) heavy posting density earlier in the window causes many topics to go \texttt{dormant} by the final timestamp, leaving fewer active \texttt{emerging} topics at the end than a continuous live feed; (2) while OpenAI, Gemini, and Ollama providers are supported, our offline snapshot uses the KeyBERT fallback labeler, whose concatenated phrases can read awkwardly on broad clusters like \texttt{topic\_0004}; and (3) human evaluation is exported as a structured rubric rather than scored across multiple independent raters.
 
-\subsection{Future Improvements}
-Next steps include plugging live Reddit, X, and YouTube feeds into our \texttt{BaseDataSource} adapter (without changing any clustering or trend code) to test larger multi-platform streams, adding adaptive $\varepsilon$ tuning as stream density shifts, supporting multilingual sentence encoders for cross-lingual topics, and running a multi-reviewer evaluation using our exported rubric alongside live LLM labels.
+Future work includes connecting live Reddit, X, and YouTube streams via \texttt{BaseDataSource} without altering clustering or trend logic, adding adaptive $\varepsilon$ tuning as stream volume fluctuates, supporting multilingual sentence encoders, and conducting multi-rater evaluation with live LLM labels.
 
+\FloatBarrier
 \section{Conclusion}
-We built and tested a modular 14-stage system for streaming topic discovery and emerging trend detection. By combining L2-normalized 384-D SBERT embeddings, unit-center-projected incremental DenStream, four-signal persistent topic tracking, topic-scoped KeyBERT/LLM labeling, crash-safe PostgreSQL+\texttt{pgvector} storage, and a decoupled time-series trend engine, the pipeline keeps topics accurate and readable over time---achieving 90.15\% domain purity on real Reddit posts, better cluster balance and streaming flexibility than batch OPTICS/HDBSCAN, exact restart recovery, and reliable filtering of one-window spikes and steady background chatter.
+We designed and verified an incremental pipeline for dynamic social media topic clustering and emerging trend detection, where every component directly addresses a specific streaming failure mode. L2-normalized \texttt{all-MiniLM-L6-v2} embeddings~\cite{reimers2019sbert} resolve lexical sparsity in short ~13-word posts and equate Euclidean distance with semantic cosine angle. Incremental DenStream~\cite{cao2006denstream}---augmented with zero-clamped radii, $\beta\mu > 1.0$, and unit-center normalization before macro-clustering---prevents 384-D topic collapse while delivering true streaming updates, stronger granularity than HDBSCAN, and $5.7\times$ faster execution than batch OPTICS. A four-signal tracker preserves persistent topic identities across 26 evolution events, topic-scoped KeyBERT with selective LLM triggers eliminates per-post API waste, PostgreSQL+\texttt{pgvector} guarantees exact mid-stream crash recovery, and a decoupled time-series engine with Poisson-floored $Z$-scores and Page's CUSUM reliably separates genuine sustained surges from viral blips and steady chatter.
 
 \section*{Acknowledgment}
-We thank Google Colaboratory~\cite{google2024colab} for GPU compute and Google Antigravity~\cite{antigravity2026ai} for coding support, figure scripts, and {\LaTeX} formatting assistance.
+We thank Google Colaboratory for GPU compute used to generate SBERT embeddings and acknowledge AI-assisted coding and typesetting support during codebase engineering, figure preparation, and manuscript formatting.
 
-\IEEEtriggeratref{16}
-\bibliographystyle{IEEEtran}
+\balance
+\bibliographystyle{unsrt}
 \bibliography{references}
 
 \end{document}
